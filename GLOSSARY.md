@@ -46,6 +46,14 @@ _Avoid_: Sign up, join, enroll
 The Member who runs the timer at the table and records each Tournament when it ends.
 _Avoid_: Admin (a separate role), dealer, organizer
 
+**Admin**:
+A Member who looks after the group: they can make any other Member an Admin, deactivate and reactivate Members, and edit or delete any Tournament.
+_Avoid_: Host (a separate role), moderator, owner
+
+**Deactivate**:
+To block a Member from signing in, which an Admin can undo by reactivating them; their Tournaments, stats, Leaderboard place and Admin role are kept.
+_Avoid_: Ban, delete, suspend, remove
+
 **Participant**:
 A Member who played in a given Tournament; the Winner always is one, and the others are optional when recording.
 _Avoid_: Player (when meaning a recorded entrant), entrant, guest

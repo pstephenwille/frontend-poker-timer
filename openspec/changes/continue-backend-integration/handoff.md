@@ -8,7 +8,14 @@ Status as of 2026-11-25, after session 9, for picking up on another machine or i
 - **The frontend is on `dev`** from `master` at `d957c17`, which records a Tournament with only its Winner (`require-only-winner`), and **on `prod`** from `master` at `cc64bef` (task 1.1), which still needs two Participants.
 - **The backend** is at `1c3dde9` on `dev`, with contracts `1.1.0`, which lets the Winner be the only Participant (Decision 46). `prod` is still at `6ccec59` with contracts `1.0.0`: that Deliver run's `prod` job is waiting for approval. Approve it before deploying the frontend to `prod`, or the backend will refuse Winner-only Tournaments. Its change `add-mvp-backend` has two open tasks: 14.1 (custom domain) and 14.3 (the `prod` check through this UI).
 - **Slice 4 is designed** (Decisions 42–45, the `member-profile` spec) and split into tasks 2.2–2.8. One needs a backend change: `avatarStatus` on `Me`, as contracts 1.2.0 (task 2.5).
-- **Next:** task 2.2, Me in the account menu, not yet started: no branch is pushed. The menu is `src/members/account-menu.tsx`, its tests are in `src/members/sign-out.test.tsx` and `account.test.tsx`, and the requirements are in `specs/account-menu/spec.md`. Build it test-first.
+- **The admin UI and the factory are designed (session 11, 2026-11-30):** Decisions 59–79, the `admin-page` spec, tasks 3.2–3.9, placeholders 5.1–5.3, and the backend change `admins-in-the-app`. The work is committed and pushed, with no PR yet: branch `docs/admin-ui-and-factory-design` here and `docs/admins-in-the-app-spec` in the backend. Both changes pass `openspec validate --strict`.
+- **Next, in order (the plan agreed in session 11):**
+  1. ~~Record the design~~ (done, and the factory loop written up).
+  2. Open both pushed branches as docs PRs and merge them.
+  3. Create the GitHub labels (`human`, `needs-spec`), a parent issue per slice and a sub-issue per task in both repos, as Decision 72 describes, covering `deploy-through-ci` and this change, with "Blocked by" links.
+  4. Start the factory (Decisions 71–79, "The factory loop" below) with `/loop`, beginning at `deploy-through-ci` task 1.1, the PR check; then add the `master` ruleset to both repos (Decision 73).
+- **`require-only-winner`** is being released to `prod` by hand by the owner (session 11). Once it's live, tick its task 4.1, archive it, and take task 1.2 here off hold.
+- **Before the factory, task 2.2** was next: Me in the account menu, not yet started: no branch is pushed. The menu is `src/members/account-menu.tsx`, its tests are in `src/members/sign-out.test.tsx` and `account.test.tsx`, and the requirements are in `specs/account-menu/spec.md`. Build it test-first.
 - **On hold:** task 1.2 (backend task 14.3), until a second Google account is available or `require-only-winner` reaches `prod`. `prod` has one Member and no Tournaments.
 - **To settle in task 2.3:** replacing the placeholder `/me` drops its "You're registered, <display name>. The host can now check you on the Record form." line (Decision 41). Ask whether to keep it for players arriving from the register QR code.
 - **Also open:** `openspec/changes/require-only-winner`, at 4/5 tasks. It is built and checked on `dev`; task 4.1's `prod` deploy was skipped for now.
@@ -55,7 +62,7 @@ Against an ordinary stage, sign-in can't complete from localhost: Google returns
 
 - **One branch and PR per task.** Each starts from the latest `master` once the previous PR is merged.
 - **Sync before starting and before every push:** run `git fetch origin`, then `env -u GITHUB_TOKEN gh pr view --json state`. PRs here are often merged within minutes, and GitHub then deletes the branch. Never push to a merged PR's branch; start a new one from the latest `master` instead.
-- **One step at a time.** Stop after each step for review.
+- **One step at a time.** Stop after each step for review. Once the factory starts (Decisions 71–79), "The factory loop" below replaces this: the agent merges each PR that passes the gate, and stops only where Decision 76 says.
 - **Diffable edits,** not shell rewrites.
 - **Test-first,** at the agreed seams:
   - The whole app rendered by `src/testing/render-app.tsx`, with `fetch` answered by `src/testing/fake-backend.ts`. The Record form's helpers are in `src/testing/record-tournament-form.ts`.
@@ -63,6 +70,21 @@ Against an ordinary stage, sign-in can't complete from localhost: Google returns
 - **Every PR passes** `pnpm test`, `pnpm lint` and `pnpm build`. Backend PRs pass `pnpm test`, `pnpm check`, `pnpm typecheck` and `openspec validate add-mvp-backend --strict`.
 - **Design questions one at a time,** each with a recommended answer, recorded as a numbered Decision as soon as it's answered.
 - **US spelling and wording:** honors, color, checked rather than ticked.
+
+### The factory loop (Decisions 71–79)
+
+Started with `/loop`, in a local Claude Code session. Each pass takes one issue, in these steps:
+
+1. **Pick** the next open sub-issue that isn't blocked and isn't labeled `human` or `needs-spec`: `deploy-through-ci` first, then this change. If a `human` issue blocks it, pause and notify (Decision 75).
+2. **Sync:** `git fetch origin`, then branch from the latest `master` of the issue's repo.
+3. **Build with `/mattpocock-skills:tdd`** (Decision 78): each acceptance criterion becomes a failing test at the agreed seams, then the code that passes it, then a refactor, one criterion at a time.
+4. **Check locally:** frontend `pnpm lint`, `pnpm test`, `pnpm build`; backend `pnpm test`, `pnpm check`, `pnpm typecheck` and `openspec validate <change> --strict`.
+5. **Open the PR** with `Closes #n`, and each acceptance criterion ticked beside the test or check that proves it. Tick the task in the change's `tasks.md` in the same PR.
+6. **Review** with `/code-review` on the PR; fix each confirmed finding and push again.
+7. **Merge** with `env -u GITHUB_TOKEN gh pr merge` once `gh pr checks` is green, the branch is up to date, every criterion is ticked and the review confirms nothing (Decisions 73 and 79).
+8. **Wait for the `dev` deploy** to finish, then start the next pass.
+
+It pauses, with a push notification, wherever Decision 76 says. Design questions it meets are asked one at a time and recorded as the next Decision before it resumes.
 
 ## Done
 
@@ -115,3 +137,4 @@ Against an ordinary stage, sign-in can't complete from localhost: Google returns
 - **Session 8 (2026-11-25):** deployed the frontend to `prod` (task 1.1), put task 1.2 on hold, and designed slice 4 (Decisions 42–45, task 2.1). Stopped before starting task 2.2.
 - **Session 9 (2026-11-25):** designed `require-only-winner` (Decisions 46–49), released contracts `1.1.0` for it and moved `avatarStatus` to `1.2.0`, built it, and deployed and checked it on `dev`. Skipped the `prod` deploys.
 - **Session 10 (2026-11-25):** removed End Tournament's confirmation (Decision 50), documented signing in locally against a personal stage, and designed `deploy-through-ci` (Decisions 51–58). Nothing of it is built yet; start from that change's `tasks.md`.
+- **Session 11 (2026-11-30):** designed the admin UI (Decisions 59–70) and the factory that will build the remaining work (Decisions 71–79, written up as "The factory loop"), added placeholders 5.1–5.3, wrote the backend change `admins-in-the-app`, and added Admin and Deactivate to `GLOSSARY.md`. Stopped after committing and pushing the design, before opening its PRs; "Where it stands" lists the next steps.

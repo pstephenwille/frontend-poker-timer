@@ -16,10 +16,24 @@
 
 ## 3. Admin UI
 
-- [ ] 3.1 Design the admin UI after slice 4, recording each answer as a numbered Decision, and split its build into one task per PR here
+- [x] 3.1 Design the admin UI, recording each answer as a numbered Decision, and split its build into one task per PR here (Decisions 59–77, session 11)
+- [ ] 3.2 **Backend:** build the change `admins-in-the-app` in `../backend-poker-timer` (its tasks 1.1 and 2.1, one PR each), ending with the contracts release that adds `isAdmin` to `MemberSummary`, deployed to `dev`
+- [ ] 3.3 Add **Admin** to the account menu for Admins only, held during play, and the `/admin` page with its two refusals: "Only an Admin can see this page" for other Members and Sign in when signed out (Decision 65); add the admin routes to `src/testing/fake-backend.ts`; verify app-level tests for an Admin, a Member who isn't one, a visitor signed out, and Admin disabled while Running
+- [ ] 3.4 Add the Members section with the Deactivated badge and one-tap Deactivate and Reactivate, no actions on one's own row, the in-flight button, the failure banner and the 403 `admin_only` re-fetch (Decisions 66, 67 and 70); verify app-level tests for each row's actions, a refused action, and losing Admin mid-session
+- [ ] 3.5 Move to the contracts release from 3.2 and add the Admin badge and one-tap Make Admin and Remove Admin (Decision 66); verify app-level tests for granting and removing, and no Remove Admin on one's own row
+- [ ] 3.6 Add the Tournaments section: newest first, each row's date, Winner, Winning Hand, Pot, Participant count and Edit, and Show more following the cursor, with no Delete (Decision 68); verify app-level tests for one page and for Show more
+- [ ] 3.7 Add editing at `/admin/tournaments/:id`: the Record form filled in, Save sending only the changed fields and returning to `/admin`, Cancel, and deactivated Participants kept (Decision 69); verify app-level tests for changing one field, a deactivated Participant kept, and Cancel
+- [ ] 3.8 Let the edit form replace or remove the Tournament's photo (Decision 69); verify app-level tests for replacing and for removing it
+- [ ] 3.9 **Human:** check the admin UI on `dev` with two Google accounts: make the second an Admin, remove it, deactivate and reactivate them, and edit a Tournament's Winning Hand and photo
 
 ## 4. Loose ends
 
 - [ ] 4.1 Check, on `dev` or `prod`, that cancelling at Google shows "Sign-in was cancelled." Google shows Cancel only on its consent screen, which it skips once consent is given, so use a private window or remove the app at https://myaccount.google.com/connections first. It has been skipped twice.
 - [ ] 4.2 Review the choices made while building slice 3 (`handoff.md`, "Choices made while building slice 3") and turn any change wanted into its own task here
 - [ ] 4.3 Drop a Participant who is no longer listed (deactivated) from the form's draft when the Participant list refreshes, so the backend doesn't refuse the save; verify an app-level test
+
+## 5. Later: to be specced as their own changes
+
+- [ ] 5.1 Tournament history: a page every Member can see, listing past Tournaments, each one openable, with Edit and Delete for its recorder and for Admins (deferred from the admin UI design, which gives editing to Admins only, on `/admin`)
+- [ ] 5.2 Many groups: creating a group, joining one, Admin as a role within a group, and the Leaderboard, Members and Tournaments scoped to a group (deferred from the admin UI design, which keeps one group)
+- [ ] 5.3 Retention: decide what is pruned (Tournament photos only, or whole Tournaments, e.g. older than 5 years), when, and what pruning means for the Leaderboard, a Member's stats and the Reigning Champion (deferred from the admin UI design, which has no Delete)

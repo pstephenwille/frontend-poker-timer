@@ -19,11 +19,14 @@ Settle these one at a time, each with a recommended answer, and record each as a
 3. ~~Can a Member set or change their username there?~~ Settled by Decision 44: a Username field with Save and Clear, checked with the contracts' `Username` schema, and "That username is taken." on 409.
 4. ~~Can other Members' profiles be opened?~~ Settled by Decision 45: not in slice 4; Leaderboard rows stay unlinked.
 
-## Open questions for the admin UI
+## The admin UI
 
-Designed after slice 4. The backend's admin routes cover deactivating and reactivating accounts; what the admin UI offers beyond that is open.
+Designed in session 11 (2026-11-30), ahead of building slice 4, as Decisions 59–70; the `admin-page` spec and the account menu's Admin requirement hold them. In short: Admins are assigned in the app and stored by the backend (the backend change `admins-in-the-app`, Decision 77); one `/admin` page, linked from the account menu for Admins only, manages Members (Make or Remove Admin, Deactivate or Reactivate, all on one tap) and edits Tournaments through the Record form; nothing deletes a Tournament. Tournament history for every Member, many groups, and retention are placeholders in `tasks.md` §5.
+
+The admin UI is built after slice 4 (Decision 71). Its tasks that need only today's backend (the page, the Members list with Deactivate and Reactivate, the Tournaments list and Edit) don't wait for `admins-in-the-app`; only the Admin badge and the Make or Remove Admin buttons do.
 
 ## Risks
 
 - The first `prod` deploy replaces SST's placeholder `index.html` with the app. As on `dev`, find the bucket by name, since the router's origin is `placeholder.sst.dev`.
 - Backend task 14.3 needs two Google accounts, since a Tournament needs two Members until `require-only-winner` lands.
+- Until `admins-in-the-app` ships, Admins still come from Cognito's `admin` group at sign-in, so checking the admin page on `dev` before then needs an account in that group.

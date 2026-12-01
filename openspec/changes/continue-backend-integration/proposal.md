@@ -19,10 +19,10 @@ The frontend has its first three slices of the backend integration built, merged
 
 - `account-menu`: what the signed-in Member's menu in the header offers.
 - `member-profile`: what `/me` shows and lets the Member change (Decisions 42–45).
-
-The admin UI's capabilities are added here once it is designed.
+- `admin-page`: what `/admin` shows an Admin and lets them change (Decisions 65–70).
 
 ## Impact
 
 - `prod` serves the frontend for the first time, replacing SST's placeholder page.
 - Slice 4 uses the backend's existing `/api/me`, avatar and member routes, plus one backend change: `Me` gains `avatarStatus`, released as contracts 1.2.0 (Decision 43).
+- The admin UI uses the backend's existing admin and Tournament routes, plus the backend change `admins-in-the-app`: the Admin role stored in the app, routes to grant and remove it, and `isAdmin` on `MemberSummary` in the next minor contracts release (Decisions 60 and 77).

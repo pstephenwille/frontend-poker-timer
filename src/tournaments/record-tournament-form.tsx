@@ -1,5 +1,5 @@
 import { ImageContentType, type MemberSummary } from '@pstephenwille/poker-timer-contracts';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { LEADERBOARD_PATH } from '../app-paths';
 import { highlightNewWinner } from '../leaderboard/new-winner-highlight';
@@ -80,9 +80,15 @@ function RecordTournamentFields({ members, refreshFailed, onRefreshMembers }: {
     note: '',
     photo: null,
   });
-  const { draft, updateDraft } = editor;
+  const { draft, updateDraft, keepOnlyListedMembers } = editor;
   const [problems, setProblems] = useState<string[]>([]);
   const [phase, setPhase] = useState<SavePhase>({ status: 'editing' });
+
+  const isEditing = phase.status === 'editing';
+
+  useEffect(function dropMembersDeactivatedWhileEditing() {
+    if (isEditing) keepOnlyListedMembers(members.map((member) => member.id));
+  }, [isEditing, members, keepOnlyListedMembers]);
 
   const showLeaderboard = () => navigate(LEADERBOARD_PATH, { state: highlightNewWinner(draft.winnerId) });
 

@@ -101,6 +101,21 @@ export function serveMembers(members: MemberSummary[]) {
   responderByUrl.set(MEMBERS_URL, () => Response.json(members));
 }
 
+/** The backend's answer waits until the returned function is called, so a later request can be answered first. */
+export function holdMembers(members: MemberSummary[]): () => void {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  responderByUrl.set(MEMBERS_URL, async () => {
+    await answered;
+
+    return Response.json(members);
+  });
+
+  return answer;
+}
+
 export function failMembers() {
   responderByUrl.set(MEMBERS_URL, serverError);
 }

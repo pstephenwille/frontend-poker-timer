@@ -30,7 +30,7 @@
 
 - [ ] 4.1 Check, on `dev` or `prod`, that cancelling at Google shows "Sign-in was cancelled." Google shows Cancel only on its consent screen, which it skips once consent is given, so use a private window or remove the app at https://myaccount.google.com/connections first. It has been skipped twice.
 - [ ] 4.2 Review the choices made while building slice 3 (`handoff.md`, "Choices made while building slice 3") and turn any change wanted into its own task here
-- [ ] 4.3 Drop a Participant who is no longer listed (deactivated) from the form's draft when the Participant list refreshes, so the backend doesn't refuse the save; verify an app-level test
+- [x] 4.3 Drop a Participant who is no longer listed (deactivated) from the form's draft when the Participant list refreshes, so the backend doesn't refuse the save; verify an app-level test
 - [x] 4.4 Parse backend responses leniently: ignore keys the frontend doesn't know, still check the keys it does, so a backend release that adds a field can deploy before or after the frontend moves to the new contracts version (Decision 83); verify app-level tests
 
 ## 5. Later: to be specced as their own changes

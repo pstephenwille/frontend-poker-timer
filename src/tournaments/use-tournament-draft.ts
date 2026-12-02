@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { TournamentDraft } from './tournament-draft';
 
 const withoutId = (ids: string[], idToRemove: string) => ids.filter((id) => id !== idToRemove);
@@ -10,9 +10,13 @@ export interface TournamentDraftEditor {
   toggleParticipant: (memberId: string) => void;
   chooseWinner: (winnerId: string) => void;
   toggleOpponent: (memberId: string) => void;
+  keepOnlyListedMembers: (listedMemberIds: string[]) => void;
 }
 
-/** The Winner and Final Hand Opponents are always Participants, so choosing them checks them as Participants too. */
+/**
+ * The Winner and Final Hand Opponents are always Participants, so choosing them checks them as Participants too.
+ * A Member no longer listed is dropped from all three, since the backend refuses a deactivated one.
+ */
 export function useTournamentDraft(initialDraft: TournamentDraft): TournamentDraftEditor {
   const [draft, setDraft] = useState<TournamentDraft>(initialDraft);
 
@@ -43,6 +47,20 @@ export function useTournamentDraft(initialDraft: TournamentDraft): TournamentDra
     };
   });
 
-  return { draft, updateDraft, toggleParticipant, chooseWinner, toggleOpponent };
+  const keepOnlyListedMembers = useCallback((listedMemberIds: string[]) => setDraft((current) => {
+    const isListed = (memberId: string) => listedMemberIds.includes(memberId);
+    const draftMemberIds = [current.winnerId, ...current.participantIds, ...current.finalHandOpponentIds];
+    const isEveryoneListed = draftMemberIds.every((memberId) => !memberId || isListed(memberId));
+    if (isEveryoneListed) return current;
+
+    return {
+      ...current,
+      participantIds: current.participantIds.filter(isListed),
+      winnerId: isListed(current.winnerId) ? current.winnerId : '',
+      finalHandOpponentIds: current.finalHandOpponentIds.filter(isListed),
+    };
+  }), []);
+
+  return { draft, updateDraft, toggleParticipant, chooseWinner, toggleOpponent, keepOnlyListedMembers };
 }
 

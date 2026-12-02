@@ -41,14 +41,9 @@ Status as of 2026-12-01, after session 12, for picking up on another machine or 
 
 Each stage serves the frontend and `/api/*` from the same address. The media bucket's CORS allows only the stage's own origin, so photo uploads can't be checked from `pnpm dev`.
 
-## Deploying the frontend by hand
+## Deploying the frontend
 
-1. **Find the stage's bucket and distribution.** The SST Router's CloudFront origin is `placeholder.sst.dev`, not the bucket, so find the bucket by name with `aws s3api list-buckets`, and the distribution by its domain with `aws cloudfront list-distributions`.
-2. **Look before replacing:** `aws s3 ls s3://<bucket>/ --recursive` should show only a previous build or the placeholder `index.html`.
-3. **Build:** `pnpm test`, `pnpm lint` and `pnpm build` on an up-to-date `master`.
-4. **Upload:** `aws s3 sync dist/ s3://<bucket>/ --delete`.
-5. **Invalidate:** `aws cloudfront create-invalidation --distribution-id <id> --paths "/*"`, then `aws cloudfront wait invalidation-completed`.
-6. **Verify:** `/`, `/leaderboard`, `/tournaments/new` and `/me` serve the new `assets/index-*.js`, and `/api/leaderboard` answers 200.
+Only CI deploys the frontend to `dev` and `prod`: every merge to `master` runs `.github/workflows/deliver.yml`, which deploys `dev`, then `prod` after approval in its GitHub environment. The README's "Deployment and CI setup" and "CI/CD" sections describe the workflows, the settings they need and when to approve `prod`. Don't deploy to either stage by hand.
 
 ## Running the frontend against a personal stage
 

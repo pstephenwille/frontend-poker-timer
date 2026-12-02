@@ -26,15 +26,19 @@ function UsernameForm({ me }: { me: Me }) {
   const replaceMe = useReplaceMe();
   const [usernameDraft, setUsernameDraft] = useState(me.username ?? '');
   const [problem, setProblem] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
 
   const sendUsername = async (username: string | null) => {
     setProblem(null);
+    setIsSending(true);
     try {
       const updatedMe = await updateMe({ username });
       replaceMe(updatedMe);
       setUsernameDraft(updatedMe.username ?? '');
     } catch (error) {
       setProblem(usernameFailureMessage(error));
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -64,8 +68,8 @@ function UsernameForm({ me }: { me: Me }) {
       </label>
       <p id={USERNAME_HINT_ID}>{USERNAME_HINT}</p>
       {problem && <p role="alert" className="me-username-problem">{problem}</p>}
-      <button type="submit">Save</button>
-      {me.username && <button type="button" onClick={clear}>Clear</button>}
+      <button type="submit" disabled={isSending}>Save</button>
+      {me.username && <button type="button" disabled={isSending} onClick={clear}>Clear</button>}
     </form>
   );
 }

@@ -20,7 +20,7 @@ export function useCurrentMember(): CurrentMemberState {
   return state;
 }
 
-/** Shows a changed Me everywhere at once, such as the display name in the header after a new username. */
+/** A new username changes the display name without the page reload that signing in or out brings, so the header needs telling. */
 export function useReplaceMe(): (me: Me) => void {
   const replaceMe = useContext(ReplaceMeContext);
   if (!replaceMe) throw new Error('useReplaceMe must be used inside a CurrentMemberProvider');

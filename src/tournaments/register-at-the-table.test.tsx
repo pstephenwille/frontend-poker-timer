@@ -1,5 +1,5 @@
 import { me as ann, members } from '@pstephenwille/poker-timer-contracts/fixtures';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { failMembers, serveMembers, signIn } from '../testing/fake-backend';
@@ -93,24 +93,5 @@ describe('the Participant list', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent("The Members couldn't be refreshed. Try Refresh again.");
     expect(await participant(bob.displayName)).toBeChecked();
-  });
-});
-
-describe('the /me placeholder', () => {
-  test('tells a newly registered Member they can now be recorded', async () => {
-    signIn(ann);
-
-    renderApp('/me');
-
-    const page = await screen.findByRole('main');
-    expect(await within(page).findByText(`You're registered, ${ann.displayName}.`, { exact: false }))
-      .toHaveTextContent('The host can now check you on the Record form.');
-  });
-
-  test('offers Sign in to register, returning to /me, when signed out', async () => {
-    renderApp('/me');
-
-    expect(await screen.findByRole('link', { name: 'Sign in to register' }))
-      .toHaveAttribute('href', '/api/auth/login?returnTo=%2Fme');
   });
 });

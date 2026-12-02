@@ -1,4 +1,4 @@
-import type { ErrorEnvelope, LeaderboardEntry, Me, MemberSummary } from '@pstephenwille/poker-timer-contracts';
+import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { vi } from 'vitest';
 
@@ -56,6 +56,10 @@ export function serveSignOut(signOutUrl: string) {
 
 export function failSignOut() {
   responderByUrl.set(LOGOUT_URL, serverError);
+}
+
+export function serveMemberProfile(profile: MemberProfile) {
+  responderByUrl.set(`${MEMBERS_URL}/${profile.id}`, () => Response.json(profile));
 }
 
 export function serveMembers(members: MemberSummary[]) {

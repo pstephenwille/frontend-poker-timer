@@ -784,3 +784,27 @@ button:hover {
         transform: rotate(360deg);
     }
 }
+
+.admin-tournaments-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-tournaments-table th, .admin-tournaments-table td {
+    padding: 0.5rem;
+    text-align: left;
+}
+
+.admin-tournament-winner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-tournaments-table a {
+    color: inherit;
+}
+
+.admin-show-more {
+    margin-top: 1rem;
+}

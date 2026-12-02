@@ -1,4 +1,4 @@
-import { CreateTournament, ErrorEnvelope, Tournament } from '@pstephenwille/poker-timer-contracts';
+import { CreateTournament, ErrorEnvelope, Tournament, TournamentPage } from '@pstephenwille/poker-timer-contracts';
 
 const TOURNAMENTS_URL = '/api/tournaments';
 
@@ -24,4 +24,18 @@ export async function recordTournament(details: CreateTournament): Promise<Tourn
   }
 
   return Tournament.parse(await response.json());
+}
+
+const tournamentPageUrl = (cursor: string | null) =>
+  cursor === null ? TOURNAMENTS_URL : `${TOURNAMENTS_URL}?cursor=${encodeURIComponent(cursor)}`;
+
+/** Newest first; a page's nextCursor, passed back, fetches the page after it. */
+export async function fetchTournamentPage(cursor: string | null): Promise<TournamentPage> {
+  const url = tournamentPageUrl(cursor);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`GET ${url} answered ${response.status}`);
+  }
+
+  return TournamentPage.parse(await response.json());
 }

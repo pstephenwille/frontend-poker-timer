@@ -22,7 +22,7 @@ export function useCurrentMember(): CurrentMemberState {
   return state;
 }
 
-/** A new username changes the display name without the page reload that signing in or out brings, so the header needs telling. */
+/** A new username or avatar changes the header without the page reload that signing in or out brings, so the header needs telling. */
 export function useReplaceMe(): (me: Me) => void {
   const replaceMe = useContext(ReplaceMeContext);
   if (!replaceMe) throw new Error('useReplaceMe must be used inside a CurrentMemberProvider');

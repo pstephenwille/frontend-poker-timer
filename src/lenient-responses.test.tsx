@@ -19,7 +19,7 @@ const NOT_FOUND = 404;
 
 describe('a response from a newer backend', () => {
   test('with a key the frontend does not know on Me still signs the Member in', async () => {
-    const meWithNewKey = { ...ann, avatarStatus: 'ready' };
+    const meWithNewKey = { ...ann, timeZone: 'America/Denver' };
     signIn(meWithNewKey);
 
     renderApp();

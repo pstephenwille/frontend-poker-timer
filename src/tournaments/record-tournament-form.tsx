@@ -1,8 +1,9 @@
-import { ImageContentType, type MemberSummary } from '@pstephenwille/poker-timer-contracts';
+import type { MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { LEADERBOARD_PATH } from '../app-paths';
 import { highlightNewWinner } from '../leaderboard/new-winner-highlight';
+import { ACCEPTED_IMAGE_TYPES } from '../media/image-upload';
 import { initialPlayedOn } from './played-on';
 import { draftProblems, toCreateTournament } from './tournament-draft';
 import { Problems, TournamentFields } from './tournament-fields';
@@ -14,7 +15,6 @@ import { useActiveMembers } from './use-active-members';
 const MEMBERS_FAILED_MESSAGE = "The Members couldn't be loaded. Reload the page to try again.";
 const SAVE_FAILED_MESSAGE = "The Tournament couldn't be recorded. Try again.";
 const PHOTO_FAILED_MESSAGE = "Tournament recorded. The photo didn't upload.";
-const ACCEPTED_PHOTO_TYPES = ImageContentType.options.join(',');
 
 /** Once the Tournament is recorded its id is kept, so a retried photo goes to it rather than recording it again. */
 type SavePhase =
@@ -138,7 +138,7 @@ function RecordTournamentFields({ members, refreshFailed, onRefreshMembers }: {
           Photo (optional)
           <input
             type="file"
-            accept={ACCEPTED_PHOTO_TYPES}
+            accept={ACCEPTED_IMAGE_TYPES}
             onChange={(event) => updateDraft({ photo: event.target.files?.[0] ?? null })}
           />
         </label>

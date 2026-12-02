@@ -1,8 +1,8 @@
 import { me as ann, members, tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { beforeEach, describe, expect, test } from 'vitest';
-import { PHOTO_MEDIA_ID, PHOTO_STORAGE_URL, requestsTo, serveEditableTournament, serveLeaderboard, serveMembers, signIn, signInAsAdmin } from '../testing/fake-backend';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { failPhotoStorage, PHOTO_MEDIA_ID, PHOTO_STORAGE_URL, requestsTo, serveEditableTournament, serveLeaderboard, serveMembers, signIn, signInAsAdmin } from '../testing/fake-backend';
 import { inactiveCal, openRecordForm, participant, save, winningHandChoice } from '../testing/record-tournament-form';
 
 const dee = { id: '0b7f3e2a-9c4d-4e1f-8a6b-5c2d7e9f1a3b', displayName: 'Dee', avatarUrl: null, active: true };
@@ -114,6 +114,46 @@ describe('editing a Tournament at /admin/tournaments/:id', () => {
     expect(patchesSent()).toEqual([]);
     expect(storedPhoto()).not.toBeInTheDocument();
     expect(screen.getByText('No photo')).toBeInTheDocument();
+  });
+
+  test('a photo chosen and then removed is not uploaded, and the stored photo is deleted', async () => {
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+
+    await user.upload(screen.getByLabelText('Replace photo'), newPhoto);
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await save(user);
+    await reopenEditForm(user);
+
+    expect(photoRequestMethods()).toEqual(['DELETE']);
+    expect(screen.getByText('No photo')).toBeInTheDocument();
+  });
+
+  test('Keep photo undoes Remove photo, so Save leaves the photo alone', async () => {
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await user.click(screen.getByRole('button', { name: 'Keep photo' }));
+    await save(user);
+    await reopenEditForm(user);
+
+    expect(photoRequestMethods()).toEqual([]);
+    expect(storedPhoto()).toHaveAttribute('src', STORED_PHOTO_URL);
+  });
+
+  test('a photo that fails to upload after the other changes saved says so, and stays on the form', async () => {
+    failPhotoStorage();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+
+    await user.selectOptions(winningHandChoice(), 'Flush');
+    await user.upload(screen.getByLabelText('Replace photo'), newPhoto);
+    await save(user);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("The other changes were saved, but the photo wasn't. Try again.");
+    expect(screen.getByRole('form', { name: 'Edit a Tournament' })).toBeInTheDocument();
   });
 
   test('a Tournament the backend does not have is said to be missing, with a way back to /admin', async () => {

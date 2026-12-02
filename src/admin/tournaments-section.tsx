@@ -20,8 +20,21 @@ type TournamentsState =
   | { status: 'loaded'; tournaments: Tournament[]; nextCursor: string | null; avatarUrlByMemberId: AvatarUrlByMemberId }
   | { status: 'failed' };
 
+const NO_AVATARS: AvatarUrlByMemberId = new Map();
+
 const avatarUrlsOf = (members: Members): AvatarUrlByMemberId =>
   new Map(members.map((member) => [member.id, member.avatarUrl]));
+
+/** Avatars only decorate the rows, so the Tournaments still show, with initials, when the Members can't be loaded. */
+async function fetchAvatarUrls(): Promise<AvatarUrlByMemberId> {
+  try {
+    return avatarUrlsOf(await fetchMembers());
+  } catch (error) {
+    console.error("The Winners' avatars could not be loaded", error);
+
+    return NO_AVATARS;
+  }
+}
 
 function TournamentRow({ tournament, avatarUrlByMemberId }: { tournament: Tournament; avatarUrlByMemberId: AvatarUrlByMemberId }) {
   const winner = tournament.participants.find((participant) => participant.id === tournament.winnerId);
@@ -30,9 +43,11 @@ function TournamentRow({ tournament, avatarUrlByMemberId }: { tournament: Tourna
   return (
     <tr>
       <td>{formatWinDate(tournament.playedOn)}</td>
-      <td className="admin-tournament-winner">
-        <MemberAvatar displayName={winnerName} avatarUrl={avatarUrlByMemberId.get(tournament.winnerId) ?? null} />
-        {winnerName}
+      <td>
+        <span className="admin-tournament-winner">
+          <MemberAvatar displayName={winnerName} avatarUrl={avatarUrlByMemberId.get(tournament.winnerId) ?? null} />
+          {winnerName}
+        </span>
       </td>
       <td>{handName(tournament.winningHand)}</td>
       <td>{formatDollars(tournament.pot)}</td>
@@ -59,10 +74,10 @@ export function TournamentsSection() {
   useEffect(function loadFirstPage() {
     let isStillMounted = true;
 
-    Promise.all([fetchTournamentPage(FIRST_PAGE), fetchMembers()])
-      .then(([firstPage, members]) => {
+    Promise.all([fetchTournamentPage(FIRST_PAGE), fetchAvatarUrls()])
+      .then(([firstPage, avatarUrlByMemberId]) => {
         if (isStillMounted) {
-          setState({ status: 'loaded', tournaments: firstPage.items, nextCursor: firstPage.nextCursor, avatarUrlByMemberId: avatarUrlsOf(members) });
+          setState({ status: 'loaded', tournaments: firstPage.items, nextCursor: firstPage.nextCursor, avatarUrlByMemberId });
         }
       })
       .catch((error: unknown) => {
@@ -107,7 +122,7 @@ export function TournamentsSection() {
               <th scope="col">Winning Hand</th>
               <th scope="col">Pot</th>
               <th scope="col">Participants</th>
-              <td />
+              <th scope="col" aria-label="Edit" />
             </tr>
           </thead>
           <tbody>

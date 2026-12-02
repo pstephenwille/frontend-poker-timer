@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   acceptMemberAction,
   failMe,
+  failMembers,
   failTournamentPageAfter,
   failTournamentPages,
   holdMemberAction,
@@ -30,10 +31,12 @@ const NO_TOURNAMENTS: TournamentPage = { items: [], nextCursor: null };
 const rowTexts = (row: HTMLElement) =>
   within(row).getAllByRole('cell').map((cell) => cell.textContent);
 
+const annsFullHouse: Tournament = { ...tournament, playedOn: Date.UTC(2026, 5, 13, 12) };
+
 const bobsTwoPair: Tournament = {
   ...tournament,
   id: '5d2a7b9c-1e3f-4a6b-8c0d-2e4f6a8b0c1d',
-  playedOn: Date.UTC(2026, 5, 20, 19, 0),
+  playedOn: Date.UTC(2026, 5, 20, 12),
   participants: tournament.participants.slice(0, 2),
   winnerId: bob.id,
   finalHandOpponentIds: [annMember.id],
@@ -232,7 +235,7 @@ describe('the Tournaments section', () => {
   });
 
   test('one page of Tournaments, newest first, each with its date, Winner, Winning Hand, Pot, Participants and Edit, and no Delete', async () => {
-    serveTournamentPages([{ items: [bobsTwoPair, tournament], nextCursor: null }]);
+    serveTournamentPages([{ items: [bobsTwoPair, annsFullHouse], nextCursor: null }]);
 
     renderApp('/admin');
 
@@ -241,7 +244,7 @@ describe('the Tournaments section', () => {
     expect(rowTexts(olderRow)).toEqual(['Jun 13, 2026', 'Ann.AllIn', 'Full House', '$120', '3', 'Edit']);
     expect(within(newerRow).getByRole('presentation')).toHaveAttribute('src', bob.avatarUrl);
     expect(within(newerRow).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/admin/tournaments/${bobsTwoPair.id}`);
-    expect(within(olderRow).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/admin/tournaments/${tournament.id}`);
+    expect(within(olderRow).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/admin/tournaments/${annsFullHouse.id}`);
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
   });
@@ -250,7 +253,7 @@ describe('the Tournaments section', () => {
     const SECOND_PAGE_CURSOR = 'second-page';
     serveTournamentPages([
       { items: [bobsTwoPair], nextCursor: SECOND_PAGE_CURSOR },
-      { items: [tournament], nextCursor: null },
+      { items: [annsFullHouse], nextCursor: null },
     ]);
     const user = userEvent.setup();
     renderApp('/admin');
@@ -302,5 +305,17 @@ describe('the Tournaments section', () => {
 
     expect(await screen.findByText('No Tournaments yet')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Tournaments' })).not.toBeInTheDocument();
+  });
+
+  test('still lists the Tournaments, with initials for avatars, when the Members cannot be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    failMembers();
+    serveTournamentPages([{ items: [bobsTwoPair], nextCursor: null }]);
+
+    renderApp('/admin');
+
+    const [bobsRow] = await findTournamentRows();
+    expect(rowTexts(bobsRow)).toEqual(['Jun 20, 2026', 'Bob Jones', 'Two Pair', '$80', '2', 'Edit']);
+    expect(within(bobsRow).queryByRole('presentation')).not.toBeInTheDocument();
   });
 });

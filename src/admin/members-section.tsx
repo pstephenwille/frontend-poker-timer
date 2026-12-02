@@ -101,11 +101,7 @@ export function MembersSection({ ownMemberId }: { ownMemberId: string }) {
     try {
       replaceMember(await sendMemberAction(action, member.id));
     } catch (error) {
-      if (error instanceof MemberActionRefusedError && error.isAdminOnly) {
-        await recheckMe();
-
-        return;
-      }
+      if (error instanceof MemberActionRefusedError && error.isAdminOnly) await recheckMe();
       setProblem(actionFailureMessage(error));
     } finally {
       markSending(member.id, false);

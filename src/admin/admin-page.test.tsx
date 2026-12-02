@@ -180,4 +180,17 @@ describe('the Members section', () => {
     expect(screen.getByRole('link', { name: 'Me' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
+
+  test('a 403 admin_only while the account still says Admin shows the backend\'s message', async () => {
+    const refusal = { error: { code: 'admin_only', message: 'Only an admin can do this' } };
+    refuseMemberAction('deactivate', bob, FORBIDDEN, refusal);
+    const user = userEvent.setup();
+    renderApp('/admin');
+    const bobRow = await findMemberRow(bob.displayName);
+
+    await user.click(within(bobRow).getByRole('button', { name: 'Deactivate' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.error.message);
+    expect(within(bobRow).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
+  });
 });

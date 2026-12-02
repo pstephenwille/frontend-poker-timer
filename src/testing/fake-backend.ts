@@ -1,9 +1,9 @@
 import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { vi } from 'vitest';
+import type { MemberAction } from '../admin/member-actions-api';
 
 type RouteResponder = () => Response | Promise<Response>;
-type MemberAction = 'deactivate' | 'reactivate';
 
 const LEADERBOARD_URL = '/api/leaderboard';
 const ME_URL = '/api/me';

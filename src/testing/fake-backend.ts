@@ -1,4 +1,4 @@
-import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary } from '@pstephenwille/poker-timer-contracts';
+import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary, TournamentPage } from '@pstephenwille/poker-timer-contracts';
 import { tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { vi } from 'vitest';
 import type { MemberAction } from '../admin/member-actions-api';
@@ -122,6 +122,28 @@ export function refuseMemberAction(action: MemberAction, member: MemberSummary, 
 
 export function acceptTournaments() {
   responderByUrl.set(TOURNAMENTS_URL, () => Response.json(tournament, { status: CREATED }));
+}
+
+const tournamentPageUrl = (cursor: string) => `${TOURNAMENTS_URL}?cursor=${encodeURIComponent(cursor)}`;
+
+/** Each page's nextCursor leads to the page after it, as the backend's cursor does. */
+export function serveTournamentPages(pages: TournamentPage[]) {
+  const [firstPage] = pages;
+  responderByUrl.set(routeWithMethod('GET', TOURNAMENTS_URL), () => Response.json(firstPage));
+  pages.forEach((page, pageIndex) => {
+    const nextPage = pages[pageIndex + 1];
+    if (page.nextCursor && nextPage) {
+      responderByUrl.set(routeWithMethod('GET', tournamentPageUrl(page.nextCursor)), () => Response.json(nextPage));
+    }
+  });
+}
+
+export function failTournamentPages() {
+  responderByUrl.set(routeWithMethod('GET', TOURNAMENTS_URL), serverError);
+}
+
+export function failTournamentPageAfter(cursor: string) {
+  responderByUrl.set(routeWithMethod('GET', tournamentPageUrl(cursor)), serverError);
 }
 
 export function refuseTournaments(status: number, envelope: ErrorEnvelope) {

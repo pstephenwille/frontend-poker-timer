@@ -4,6 +4,7 @@ import { MemberAvatar } from '../leaderboard/member-avatar';
 import { useRecheckMe } from '../members/current-member';
 import { fetchMembers } from '../tournaments/members-api';
 import { MemberActionRefusedError, sendMemberAction, type MemberAction } from './member-actions-api';
+import { ProblemBanner } from './problem-banner';
 
 const MEMBERS_HEADING_ID = 'admin-members-heading';
 const ACTION_FAILED_MESSAGE = "That didn't work. Try again.";
@@ -14,15 +15,6 @@ function actionFailureMessage(error: unknown): string {
   console.error('The Member action failed', error);
 
   return ACTION_FAILED_MESSAGE;
-}
-
-function ProblemBanner({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  return (
-    <div className="admin-problem" role="alert">
-      <p>{message}</p>
-      <button type="button" onClick={onDismiss}>Dismiss</button>
-    </div>
-  );
 }
 
 type MembersState =

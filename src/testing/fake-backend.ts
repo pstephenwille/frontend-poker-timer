@@ -1,14 +1,16 @@
 import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { vi } from 'vitest';
+import type { MemberAction } from '../admin/member-actions-api';
 
-type RouteResponder = () => Response;
+type RouteResponder = () => Response | Promise<Response>;
 
 const LEADERBOARD_URL = '/api/leaderboard';
 const ME_URL = '/api/me';
 const LOGOUT_URL = '/api/auth/logout';
 const MEMBERS_URL = '/api/members';
 const TOURNAMENTS_URL = '/api/tournaments';
+const memberActionUrl = (action: MemberAction, member: MemberSummary) => `/api/admin/users/${member.id}/${action}`;
 export const PHOTO_GRANT_URL = `/api/tournaments/${tournament.id}/photo/uploads`;
 export const PHOTO_STORAGE_URL = 'https://media.example.test/uploads';
 export const PHOTO_CONFIRM_URL = `/api/tournaments/${tournament.id}/photo`;
@@ -89,6 +91,33 @@ export function serveMembers(members: MemberSummary[]) {
 
 export function failMembers() {
   responderByUrl.set(MEMBERS_URL, serverError);
+}
+
+function memberAfter(action: MemberAction, member: MemberSummary): MemberSummary {
+  return { ...member, active: action === 'reactivate' };
+}
+
+export function acceptMemberAction(action: MemberAction, member: MemberSummary) {
+  responderByUrl.set(routeWithMethod('POST', memberActionUrl(action, member)), () => Response.json(memberAfter(action, member)));
+}
+
+/** The backend's answer waits until the returned function is called, so a test can look at the page while the request runs. */
+export function holdMemberAction(action: MemberAction, member: MemberSummary): () => void {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  responderByUrl.set(routeWithMethod('POST', memberActionUrl(action, member)), async () => {
+    await answered;
+
+    return Response.json(memberAfter(action, member));
+  });
+
+  return answer;
+}
+
+export function refuseMemberAction(action: MemberAction, member: MemberSummary, status: number, envelope: ErrorEnvelope) {
+  responderByUrl.set(routeWithMethod('POST', memberActionUrl(action, member)), () => Response.json(envelope, { status }));
 }
 
 export function acceptTournaments() {

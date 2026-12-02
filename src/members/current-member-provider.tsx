@@ -1,34 +1,47 @@
 import type { Me } from '@pstephenwille/poker-timer-contracts';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { CurrentMemberContext, ReplaceMeContext, type CurrentMemberState } from './current-member';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CurrentMemberContext, RecheckMeContext, ReplaceMeContext, type CurrentMemberState } from './current-member';
 import { fetchMe } from './me-api';
 
-/** Checked once per page load: signing in and out both reload the page. */
+async function checkWhoIsSignedIn(): Promise<CurrentMemberState> {
+  try {
+    const me = await fetchMe();
+
+    return me ? { status: 'signedIn', me } : { status: 'signedOut' };
+  } catch (error) {
+    console.error('Your account could not be checked', error);
+
+    return { status: 'failed' };
+  }
+}
+
+/** Checked once per page load, since signing in and out both reload the page, and again when the backend says the role has changed. */
 export function CurrentMemberProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CurrentMemberState>({ status: 'checking' });
+  const isMountedRef = useRef(true);
 
-  useEffect(function checkWhoIsSignedIn() {
-    let isStillMounted = true;
+  const showWhoIsSignedIn = useCallback((checkedState: CurrentMemberState) => {
+    if (isMountedRef.current) setState(checkedState);
+  }, []);
 
-    fetchMe()
-      .then((me) => {
-        if (isStillMounted) setState(me ? { status: 'signedIn', me } : { status: 'signedOut' });
-      })
-      .catch((error: unknown) => {
-        console.error('Your account could not be checked', error);
-        if (isStillMounted) setState({ status: 'failed' });
-      });
+  useEffect(function checkOnPageLoad() {
+    isMountedRef.current = true;
+    void checkWhoIsSignedIn().then(showWhoIsSignedIn);
 
     return () => {
-      isStillMounted = false;
+      isMountedRef.current = false;
     };
-  }, []);
+  }, [showWhoIsSignedIn]);
+
+  const recheckMe = useCallback(() => checkWhoIsSignedIn().then(showWhoIsSignedIn), [showWhoIsSignedIn]);
 
   const replaceMe = useCallback((me: Me) => setState({ status: 'signedIn', me }), []);
 
   return (
     <CurrentMemberContext value={state}>
-      <ReplaceMeContext value={replaceMe}>{children}</ReplaceMeContext>
+      <ReplaceMeContext value={replaceMe}>
+        <RecheckMeContext value={recheckMe}>{children}</RecheckMeContext>
+      </ReplaceMeContext>
     </CurrentMemberContext>
   );
 }

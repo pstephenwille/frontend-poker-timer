@@ -4,6 +4,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import {
+  acceptAvatarRemoval,
   acceptUsernameUpdates,
   failPhotoStorage,
   AVATAR_CONFIRM_URL,
@@ -333,5 +334,51 @@ describe('changing the avatar on /me', () => {
     expect(pageAvatar(page)).toHaveAttribute('src', UPLOADED_AVATAR_URL);
     expect(within(page).getByRole('heading', { name: 'Ace.High' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Signed in as Ace.High' })).toBeInTheDocument();
+  });
+});
+
+describe('going back to the Google avatar on /me', () => {
+  test.each([
+    { avatarStatus: 'uploaded', isOffered: true, member: annUploaded },
+    { avatarStatus: 'google', isOffered: false, member: ann },
+    { avatarStatus: 'processing', isOffered: false, member: annProcessing },
+  ])('Use Google avatar is offered only when avatarStatus is uploaded: $avatarStatus', async ({ isOffered, member }) => {
+    signIn(member);
+    serveMemberProfile(annProfile);
+    const page = await openMe();
+
+    await within(page).findByLabelText('Change avatar');
+
+    expect(within(page).queryByRole('button', { name: 'Use Google avatar' }) !== null).toBe(isOffered);
+  });
+
+  test('pressing Use Google avatar removes the uploaded avatar, and the page and header show the Google avatar', async () => {
+    const user = userEvent.setup();
+    signIn(annUploaded);
+    serveMemberProfile(annProfile);
+    acceptAvatarRemoval(ann);
+    const page = await openMe();
+
+    await user.click(await within(page).findByRole('button', { name: 'Use Google avatar' }));
+
+    await vi.waitFor(() => expect(pageAvatar(page)).toHaveAttribute('src', ann.avatarUrl));
+    expect(headerAvatar()).toHaveAttribute('src', ann.avatarUrl);
+    expect(within(page).queryByRole('button', { name: 'Use Google avatar' })).not.toBeInTheDocument();
+    expect(requestsTo(AVATAR_CONFIRM_URL).map((init) => init?.method)).toEqual(['DELETE']);
+  });
+
+  test('a removal the backend refuses says so, logs the error and keeps the uploaded avatar', async () => {
+    const user = userEvent.setup();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    signIn(annUploaded);
+    serveMemberProfile(annProfile);
+    const page = await openMe();
+
+    await user.click(await within(page).findByRole('button', { name: 'Use Google avatar' }));
+
+    expect(await within(page).findByRole('alert')).toHaveTextContent("Your Google avatar couldn't be restored. Try again.");
+    expect(consoleError).toHaveBeenCalledWith('The uploaded avatar could not be removed', expect.any(Error));
+    expect(pageAvatar(page)).toHaveAttribute('src', UPLOADED_AVATAR_URL);
+    expect(within(page).getByRole('button', { name: 'Use Google avatar' })).toBeEnabled();
   });
 });

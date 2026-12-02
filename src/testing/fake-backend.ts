@@ -244,6 +244,15 @@ export function serveAvatarUploads(confirmedMe: Me) {
   responderByUrl.set(routeWithMethod('POST', AVATAR_CONFIRM_URL), () => Response.json(confirmedMe));
 }
 
+/** Like the real backend, removing answers 204 with no body, and GET /api/me answers with the Google avatar from then on. */
+export function acceptAvatarRemoval(meWithGoogleAvatar: Me) {
+  responderByUrl.set(routeWithMethod('DELETE', AVATAR_CONFIRM_URL), () => {
+    signIn(meWithGoogleAvatar);
+
+    return new Response(null, { status: NO_CONTENT });
+  });
+}
+
 /** Storage refuses the post, as S3 does when the grant's policy isn't met. */
 export function failPhotoStorage() {
   responderByUrl.set(PHOTO_STORAGE_URL, () => new Response('<Error><Code>AccessDenied</Code></Error>', { status: FORBIDDEN }));

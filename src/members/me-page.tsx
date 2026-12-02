@@ -1,12 +1,74 @@
-import type { Me, MemberProfile } from '@pstephenwille/poker-timer-contracts';
+import { Username, type Me, type MemberProfile } from '@pstephenwille/poker-timer-contracts';
+import { useState, type FormEvent } from 'react';
 import { formatDollars, formatWinCount, formatWinRate } from '../leaderboard/format';
 import { handName } from '../leaderboard/hand-names';
 import { MemberAvatar } from '../leaderboard/member-avatar';
-import { ACCOUNT_CHECK_FAILED_MESSAGE, useCurrentMember } from './current-member';
+import { ACCOUNT_CHECK_FAILED_MESSAGE, useCurrentMember, useReplaceMe } from './current-member';
+import { updateMe, UsernameTakenError } from './me-api';
 import { SignInLink } from './sign-in-link';
 import { useMemberProfile } from './use-member-profile';
 
 const HAND_WINS_HEADING_ID = 'me-hand-wins-heading';
+const USERNAME_HINT_ID = 'me-username-hint';
+const USERNAME_HINT = 'Shown to the group instead of your Google name';
+const USERNAME_TAKEN_MESSAGE = 'That username is taken.';
+const USERNAME_SAVE_FAILED_MESSAGE = "Your username couldn't be saved. Try again.";
+
+function usernameFailureMessage(error: unknown): string {
+  if (error instanceof UsernameTakenError) return USERNAME_TAKEN_MESSAGE;
+
+  console.error('The username could not be saved', error);
+
+  return USERNAME_SAVE_FAILED_MESSAGE;
+}
+
+function UsernameForm({ me }: { me: Me }) {
+  const replaceMe = useReplaceMe();
+  const [usernameDraft, setUsernameDraft] = useState(me.username ?? '');
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const sendUsername = async (username: string | null) => {
+    setProblem(null);
+    try {
+      const updatedMe = await updateMe({ username });
+      replaceMe(updatedMe);
+      setUsernameDraft(updatedMe.username ?? '');
+    } catch (error) {
+      setProblem(usernameFailureMessage(error));
+    }
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    const checkedUsername = Username.safeParse(usernameDraft);
+    if (!checkedUsername.success) {
+      setProblem(checkedUsername.error.issues[0].message);
+
+      return;
+    }
+
+    await sendUsername(checkedUsername.data);
+  };
+
+  const clear = () => sendUsername(null);
+
+  return (
+    <form aria-label="Username" className="me-username" noValidate onSubmit={save}>
+      <label>
+        Username
+        <input
+          value={usernameDraft}
+          aria-describedby={USERNAME_HINT_ID}
+          onChange={(event) => setUsernameDraft(event.target.value)}
+        />
+      </label>
+      <p id={USERNAME_HINT_ID}>{USERNAME_HINT}</p>
+      {problem && <p role="alert" className="me-username-problem">{problem}</p>}
+      <button type="submit">Save</button>
+      {me.username && <button type="button" onClick={clear}>Clear</button>}
+    </form>
+  );
+}
 
 function HandWins({ handBreakdown }: { handBreakdown: MemberProfile['handBreakdown'] }) {
   return (
@@ -62,6 +124,7 @@ function MemberProfileView({ me }: { me: Me }) {
           {me.username && <p>Username: {me.username}</p>}
         </div>
       </div>
+      <UsernameForm me={me} />
       <MemberStatsLoader key={me.id} memberId={me.id} />
     </>
   );

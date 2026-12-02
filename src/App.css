@@ -712,6 +712,24 @@ button:hover {
     margin: 0;
 }
 
+.me-username {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: 1.5rem 0;
+}
+
+.me-username p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 1rem;
+}
+
+.me-username-problem {
+    color: #ff8a80;
+}
+
 .me-stats dl {
     display: grid;
     grid-template-columns: max-content auto;

@@ -17,6 +17,7 @@ const PHOTO_MEDIA_ID = '7a1e2c3d-4b5f-4e6a-8c9d-0e1f2a3b4c5d';
 const CREATED = 201;
 const NO_CONTENT = 204;
 const FORBIDDEN = 403;
+const CONFLICT = 409;
 const ONE_HOUR_MILLIS = 60 * 60 * 1000;
 
 const signedOut: RouteResponder = () => Response.json({ error: { code: 'unauthorized', message: 'Sign in first' } }, { status: 401 });
@@ -25,13 +26,20 @@ const notFound: RouteResponder = () => new Response('Not found', { status: 404 }
 
 let responderByUrl = new Map<string, RouteResponder>();
 
+/** Most routes answer whatever the method; one registered with its method, like PATCH /api/me, is told apart from GET. */
+const routeWithMethod = (method: string, url: string) => `${method} ${url}`;
+
+function responderFor(url: string, method = 'GET') {
+  return responderByUrl.get(routeWithMethod(method, url)) ?? responderByUrl.get(url) ?? notFound;
+}
+
 /**
  * Called before each test, so every test starts signed out with no Leaderboard served.
  * Kept apart from render-app so the setup file loads no app code before a test's vi.mock.
  */
 export function resetFakeBackend() {
   responderByUrl = new Map([[ME_URL, signedOut]]);
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => (responderByUrl.get(url) ?? notFound)()));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => responderFor(url, init?.method)()));
 }
 
 export function serveLeaderboard(entries: LeaderboardEntry[]) {
@@ -48,6 +56,15 @@ export function signIn(me: Me) {
 
 export function failMe() {
   responderByUrl.set(ME_URL, serverError);
+}
+
+export function acceptUsernameUpdates(updatedMe: Me) {
+  responderByUrl.set(routeWithMethod('PATCH', ME_URL), () => Response.json(updatedMe));
+}
+
+export function refuseTakenUsername() {
+  const envelope = { error: { code: 'username_taken', message: 'That username is already in use' } };
+  responderByUrl.set(routeWithMethod('PATCH', ME_URL), () => Response.json(envelope, { status: CONFLICT }));
 }
 
 export function serveSignOut(signOutUrl: string) {

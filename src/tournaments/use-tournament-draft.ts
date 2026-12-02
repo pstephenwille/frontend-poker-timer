@@ -49,6 +49,9 @@ export function useTournamentDraft(initialDraft: TournamentDraft): TournamentDra
 
   const keepOnlyListedMembers = useCallback((listedMemberIds: string[]) => setDraft((current) => {
     const isListed = (memberId: string) => listedMemberIds.includes(memberId);
+    const draftMemberIds = [current.winnerId, ...current.participantIds, ...current.finalHandOpponentIds];
+    const isEveryoneListed = draftMemberIds.every((memberId) => !memberId || isListed(memberId));
+    if (isEveryoneListed) return current;
 
     return {
       ...current,

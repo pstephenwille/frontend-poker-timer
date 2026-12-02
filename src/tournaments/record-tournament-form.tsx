@@ -84,9 +84,11 @@ function RecordTournamentFields({ members, refreshFailed, onRefreshMembers }: {
   const [problems, setProblems] = useState<string[]>([]);
   const [phase, setPhase] = useState<SavePhase>({ status: 'editing' });
 
-  useEffect(function dropMembersDeactivatedSinceTheyWereChecked() {
-    keepOnlyListedMembers(members.map((member) => member.id));
-  }, [members, keepOnlyListedMembers]);
+  const isEditing = phase.status === 'editing';
+
+  useEffect(function dropMembersDeactivatedWhileEditing() {
+    if (isEditing) keepOnlyListedMembers(members.map((member) => member.id));
+  }, [isEditing, members, keepOnlyListedMembers]);
 
   const showLeaderboard = () => navigate(LEADERBOARD_PATH, { state: highlightNewWinner(draft.winnerId) });
 

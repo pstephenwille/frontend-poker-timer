@@ -1,6 +1,6 @@
 import { MAX_UPLOAD_BYTES } from '@pstephenwille/poker-timer-contracts';
 import { me as ann, members } from '@pstephenwille/poker-timer-contracts/fixtures';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -17,10 +17,14 @@ import {
   servePhotoUploads,
   signIn,
 } from '../testing/fake-backend';
+import { leaderboardEntry } from '../testing/leaderboard-entries';
 import {
+  annMember,
+  bob,
   fillInEveryRequiredField,
   leaderboardShown,
   openRecordForm,
+  PLAYED_ON,
   potField,
   save,
   tournamentsPosted,
@@ -32,6 +36,8 @@ const photo = new File(['photo bytes'], 'final-hand.png', { type: 'image/png' })
 const photoField = () => screen.getByLabelText<HTMLInputElement>('Photo (optional)');
 const tryAgain = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Try again' }));
 const skipPhoto = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Skip photo' }));
+const queryParticipant = (name: string) =>
+  within(screen.getByRole('group', { name: 'Participants' })).queryByRole('checkbox', { name });
 const isPhotoRequest = (url: string) => [PHOTO_GRANT_URL, PHOTO_STORAGE_URL, PHOTO_CONFIRM_URL].includes(url);
 const filePostedToStorage = (attempt = 0) => {
   const body = requestsTo(PHOTO_STORAGE_URL)[attempt]?.body;
@@ -168,5 +174,18 @@ describe('a photo that fails to upload', () => {
 
     expect(await leaderboardShown()).toBeInTheDocument();
     expect(tournamentsPosted()).toHaveLength(1);
+  });
+
+  test('Skip photo still highlights a Winner deactivated after the Tournament was recorded', async () => {
+    serveLeaderboard([leaderboardEntry(bob.displayName, { userId: bob.id, rank: 1, wins: 1, lastWonAt: PLAYED_ON })]);
+    const user = await failThePhotoUpload();
+
+    serveMembers([annMember, { ...bob, active: false }]);
+    fireEvent.focus(window);
+    await waitForElementToBeRemoved(() => queryParticipant(bob.displayName));
+    await skipPhoto(user);
+
+    await leaderboardShown();
+    expect(screen.getByRole('row', { name: new RegExp(bob.displayName) })).toHaveAttribute('aria-current', 'true');
   });
 });

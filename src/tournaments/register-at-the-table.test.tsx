@@ -1,8 +1,8 @@
 import { me as ann, members } from '@pstephenwille/poker-timer-contracts/fixtures';
-import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { acceptTournaments, failMembers, serveLeaderboard, serveMembers, signIn } from '../testing/fake-backend';
+import { acceptTournaments, failMembers, holdMembers, serveLeaderboard, serveMembers, signIn } from '../testing/fake-backend';
 import {
   annMember,
   bob,
@@ -153,5 +153,22 @@ describe('the Participant list', () => {
 
     expect(await leaderboardShown()).toBeInTheDocument();
     expect(postedTournament()).not.toHaveProperty('finalHandOpponentIds');
+  });
+
+  test('keeps a checked Participant when an older refresh answers after a newer one', async () => {
+    serveMembers([annMember, bob, newlyRegisteredCal]);
+    const user = openRecordForm();
+    await user.click(await participant(newlyRegisteredCal.displayName));
+
+    const answerOlderRefresh = holdMembers([annMember, bob]);
+    fireEvent.focus(window);
+    serveMembers([annMember, bob, newlyRegisteredCal]);
+    fireEvent.focus(window);
+    await act(async () => {
+      answerOlderRefresh();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(await participant(newlyRegisteredCal.displayName)).toBeChecked();
   });
 });

@@ -61,6 +61,22 @@ describe('editing a Tournament at /admin/tournaments/:id', () => {
     expect(await findTournamentRowTexts()).toEqual(['Jun 13, 2026', 'Ann.AllIn', 'Full House', '$120', '3', 'Edit']);
     expect(patchesSent()).toEqual([]);
   });
+  test('Save with nothing changed returns to /admin without sending anything', async () => {
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+
+    await save(user);
+
+    expect(await findTournamentRowTexts()).toEqual(['Jun 13, 2026', 'Ann.AllIn', 'Full House', '$120', '3', 'Edit']);
+    expect(patchesSent()).toEqual([]);
+  });
+
+  test('a Tournament the backend does not have is said to be missing, with a way back to /admin', async () => {
+    openRecordForm('/admin/tournaments/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no such Tournament.');
+    expect(screen.getByRole('link', { name: 'Back to Admin' })).toHaveAttribute('href', '/admin');
+  });
 });
 
 describe('who can edit a Tournament', () => {

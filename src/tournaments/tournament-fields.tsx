@@ -63,7 +63,7 @@ function ParticipantListHelp({ refreshFailed, onRefresh }: { refreshFailed: bool
   );
 }
 
-/** The fields recording and editing share, so both follow one set of rules (Decision 69); children go after the Note. */
+/** Recording and editing share these fields so that both follow one set of rules (Decision 69). */
 export function TournamentFields({ editor, members, isLocked, refreshFailed, onRefreshMembers, children }: {
   editor: TournamentDraftEditor;
   members: MemberChoice[];

@@ -1,19 +1,21 @@
 import type { MemberSummary, Tournament } from '@pstephenwille/poker-timer-contracts';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ADMIN_PATH } from '../app-paths';
 import { changedFields, draftOf, draftProblems } from './tournament-draft';
 import { Problems, TournamentFields, type MemberChoice } from './tournament-fields';
 import { useTournamentDraft } from './use-tournament-draft';
-import { fetchTournament, TournamentRefusedError, updateTournament } from './tournaments-api';
+import { fetchTournament, TournamentNotFoundError, TournamentRefusedError, updateTournament } from './tournaments-api';
 import { useActiveMembers } from './use-active-members';
 
 const LOAD_FAILED_MESSAGE = "The Tournament couldn't be loaded. Reload the page to try again.";
+const NOT_FOUND_MESSAGE = 'There is no such Tournament.';
 const SAVE_FAILED_MESSAGE = "The Tournament couldn't be saved. Try again.";
 
 type TournamentState =
   | { status: 'loading' }
   | { status: 'loaded'; tournament: Tournament }
+  | { status: 'notFound' }
   | { status: 'failed' };
 
 function useTournament(tournamentId: string): TournamentState {
@@ -27,8 +29,10 @@ function useTournament(tournamentId: string): TournamentState {
         if (isStillMounted) setState({ status: 'loaded', tournament });
       })
       .catch((error: unknown) => {
+        if (!isStillMounted) return;
+        if (error instanceof TournamentNotFoundError) return setState({ status: 'notFound' });
         console.error('The Tournament could not be loaded', error);
-        if (isStillMounted) setState({ status: 'failed' });
+        setState({ status: 'failed' });
       });
 
     return () => {
@@ -75,9 +79,12 @@ function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMem
     setProblems(draftIssues);
     if (draftIssues.length > 0) return;
 
+    const changes = changedFields(originalDraft, editor.draft);
+    if (Object.keys(changes).length === 0) return returnToAdmin();
+
     setIsSaving(true);
     try {
-      await updateTournament(tournament.id, changedFields(originalDraft, editor.draft));
+      await updateTournament(tournament.id, changes);
       returnToAdmin();
     } catch (error) {
       setProblems([saveFailureMessage(error)]);
@@ -108,6 +115,9 @@ export function EditTournamentForm({ tournamentId }: { tournamentId: string }) {
   const tournamentState = useTournament(tournamentId);
   const activeMembers = useActiveMembers();
 
+  if (tournamentState.status === 'notFound') {
+    return <p role="alert">{NOT_FOUND_MESSAGE} <Link to={ADMIN_PATH}>Back to Admin</Link></p>;
+  }
   if (tournamentState.status === 'failed' || activeMembers.status === 'failed') {
     return <p role="alert">{LOAD_FAILED_MESSAGE}</p>;
   }
@@ -115,7 +125,6 @@ export function EditTournamentForm({ tournamentId }: { tournamentId: string }) {
 
   return (
     <EditTournamentFields
-      key={tournamentState.tournament.id}
       tournament={tournamentState.tournament}
       members={membersToOffer(activeMembers.members, tournamentState.tournament)}
       refreshFailed={activeMembers.refreshFailed}

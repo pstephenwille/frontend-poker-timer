@@ -176,7 +176,7 @@ function editedTournament(stored: Tournament, changes: UpdateTournament): Tourna
   return { ...stored, ...otherChanges, participants: participantsAfter(stored, participantIds) };
 }
 
-/** The backend holds this one Tournament: it serves it, lists it, and keeps each PATCH's changes, as the real one does. */
+/** Each PATCH's changes are kept, so /admin, fetched after Save, shows the Tournament as the real backend would. */
 export function serveEditableTournament(original: Tournament) {
   let stored = original;
   const tournamentUrl = `${TOURNAMENTS_URL}/${original.id}`;

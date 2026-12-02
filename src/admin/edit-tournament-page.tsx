@@ -10,7 +10,7 @@ export function EditTournamentPage() {
     <section className="record-tournament-page">
       <h1>Edit a Tournament</h1>
       <AdminOnly>
-        {() => <EditTournamentForm tournamentId={tournamentId} />}
+        {() => <EditTournamentForm key={tournamentId} tournamentId={tournamentId} />}
       </AdminOnly>
     </section>
   );

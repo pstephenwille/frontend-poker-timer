@@ -5,7 +5,7 @@ import { SignInLink } from '../members/sign-in-link';
 
 const NOT_AN_ADMIN_MESSAGE = 'Only an Admin can see this page';
 
-/** Shows its content only to an Admin; a visitor signed out is offered Sign in, coming back to the same URL (Decision 65). */
+/** One guard for every Admin page, so each treats a signed-out visitor and a non-Admin the same way (Decision 65). */
 export function AdminOnly({ children }: { children: (admin: Me) => ReactNode }) {
   const currentMember = useCurrentMember();
 

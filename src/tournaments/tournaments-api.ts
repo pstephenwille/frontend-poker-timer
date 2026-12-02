@@ -6,6 +6,10 @@ const TOURNAMENTS_URL = '/api/tournaments';
 /** The backend refused the Tournament and said why, in words meant for the person recording it. */
 export class TournamentRefusedError extends Error {}
 
+export class TournamentNotFoundError extends Error {}
+
+const NOT_FOUND = 404;
+
 async function refusalMessage(response: Response): Promise<string | null> {
   const envelope = safeParseLeniently(ErrorEnvelope, await response.json().catch(() => null));
 
@@ -40,6 +44,7 @@ export function updateTournament(tournamentId: string, changes: UpdateTournament
 export async function fetchTournament(tournamentId: string): Promise<Tournament> {
   const url = tournamentUrl(tournamentId);
   const response = await fetch(url);
+  if (response.status === NOT_FOUND) throw new TournamentNotFoundError(`GET ${url} answered ${NOT_FOUND}`);
   if (!response.ok) {
     throw new Error(`GET ${url} answered ${response.status}`);
   }

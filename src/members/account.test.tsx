@@ -1,13 +1,14 @@
 import { me as ann } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { failMe, serveLeaderboard, signIn } from '../testing/fake-backend';
 import { openAccountMenu } from '../testing/account-menu';
 import { renderApp } from '../testing/render-app';
 
 const SIGN_IN_LOCKED_HINT = 'Sign in after the game';
 const ACCOUNT_CHECK_FAILED = 'Your account could not be checked';
+const LEAVING_LOCKED_HINT = 'Pause the game to leave the timer';
 
 describe('the header account area', () => {
   test('offers Sign in when signed out, coming back to the same page', async () => {
@@ -99,5 +100,56 @@ describe('the account menu', () => {
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Me in the account menu', () => {
+  beforeEach(() => {
+    signIn(ann);
+    serveLeaderboard([]);
+  });
+
+  test('opens /me from Not Started', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await openAccountMenu(user);
+
+    await user.click(screen.getByRole('link', { name: 'Me' }));
+
+    expect(await screen.findByRole('heading', { name: 'Me' })).toBeInTheDocument();
+  });
+
+  test('opens /me from Paused', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    await openAccountMenu(user);
+
+    await user.click(screen.getByRole('link', { name: 'Me' }));
+
+    expect(await screen.findByRole('heading', { name: 'Me' })).toBeInTheDocument();
+  });
+
+  test('is disabled while Running', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    await openAccountMenu(user);
+
+    expect(screen.queryByRole('link', { name: 'Me' })).not.toBeInTheDocument();
+    expect(screen.getByText('Me')).toHaveAttribute('title', LEAVING_LOCKED_HINT);
+  });
+
+  test('is disabled while On Break', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    await user.click(screen.getByRole('button', { name: 'Take Break' }));
+    await openAccountMenu(user);
+
+    expect(screen.queryByRole('link', { name: 'Me' })).not.toBeInTheDocument();
+    expect(screen.getByText('Me')).toHaveAttribute('title', LEAVING_LOCKED_HINT);
   });
 });

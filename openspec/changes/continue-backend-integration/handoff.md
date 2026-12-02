@@ -17,7 +17,6 @@ Status as of 2026-12-01, after session 12, for picking up on another machine or 
 - **`require-only-winner`** is being released to `prod` by hand by the owner (session 11). Once it's live, tick its task 4.1, archive it, and take task 1.2 here off hold.
 - **Before the factory, task 2.2** was next: Me in the account menu, not yet started: no branch is pushed. The menu is `src/members/account-menu.tsx`, its tests are in `src/members/sign-out.test.tsx` and `account.test.tsx`, and the requirements are in `specs/account-menu/spec.md`. Build it test-first.
 - **On hold:** task 1.2 (backend task 14.3), until a second Google account is available or `require-only-winner` reaches `prod`. `prod` has one Member and no Tournaments.
-- **To settle in task 2.3:** replacing the placeholder `/me` drops its "You're registered, <display name>. The host can now check you on the Record form." line (Decision 41). Ask whether to keep it for players arriving from the register QR code.
 - **Also open:** `openspec/changes/require-only-winner`, at 4/5 tasks. It is built and checked on `dev`; task 4.1's `prod` deploy was skipped for now.
 
 ## Setting up a new machine

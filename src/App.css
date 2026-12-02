@@ -702,6 +702,26 @@ button:hover {
     font-size: 1.3rem;
 }
 
+.me-identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.me-identity h2, .me-identity p {
+    margin: 0;
+}
+
+.me-stats dl {
+    display: grid;
+    grid-template-columns: max-content auto;
+    gap: 0.5rem 1.5rem;
+}
+
+.me-stats dd {
+    margin: 0;
+}
+
 .record-tournament-problems {
     margin: 0;
     color: #ff8a80;

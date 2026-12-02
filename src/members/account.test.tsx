@@ -18,6 +18,15 @@ describe('the header account area', () => {
       .toHaveAttribute('href', '/api/auth/login?returnTo=%2Fleaderboard');
   });
 
+  test('links to the privacy policy beside Sign in, in a new tab so a game is not lost', async () => {
+    renderApp();
+
+    const privacyLink = await screen.findByRole('link', { name: 'Privacy' });
+
+    expect(privacyLink).toHaveAttribute('href', '/privacy.html');
+    expect(privacyLink).toHaveAttribute('target', '_blank');
+  });
+
   test('shows the signed-in Member instead of Sign in', async () => {
     signIn(ann);
 

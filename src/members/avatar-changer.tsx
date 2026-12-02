@@ -1,5 +1,5 @@
 import type { Me } from '@pstephenwille/poker-timer-contracts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACCEPTED_IMAGE_TYPES, imageProblem } from '../media/image-upload';
 import { uploadAvatar } from './avatar-api';
 import { useReplaceMe } from './current-member';
@@ -22,60 +22,79 @@ async function fetchLatestMe() {
 
 /**
  * The backend can leave an avatar "processing" for good when processing fails, so checks stop after
- * MAX_PROCESSING_CHECKS (Decision 86). Each confirmed upload starts a new round of checks.
+ * MAX_PROCESSING_CHECKS (Decision 86). A check's answer may be older than a username saved meanwhile, so only its
+ * avatar is taken, and only once processing is over, since the signed URL differs on every answer.
+ * A new upload cancels the checks in flight, so a late answer about the previous avatar can't replace the new one.
  */
-function useCheckWhileProcessing(isProcessing: boolean, uploadRound: number) {
+function useCheckWhileProcessing(me: Me, checkRound: number) {
   const replaceMe = useReplaceMe();
   const [roundThatTookTooLong, setRoundThatTookTooLong] = useState<number | null>(null);
+  const latestMeRef = useRef(me);
+  const checkGenerationRef = useRef(0);
+  const isProcessing = me.avatarStatus === 'processing';
+
+  useEffect(function rememberLatestMe() {
+    latestMeRef.current = me;
+  });
 
   useEffect(function checkEverySecondWhileProcessing() {
     if (!isProcessing) return;
-    let isWatching = true;
+    checkGenerationRef.current += 1;
+    const generation = checkGenerationRef.current;
     let checkTimer: ReturnType<typeof setTimeout>;
 
     const checkAfterAnInterval = (checksMade: number) => {
       checkTimer = setTimeout(async () => {
-        const latestMe = await fetchLatestMe();
-        if (!isWatching) return;
-        if (latestMe) replaceMe(latestMe);
-        if (latestMe && latestMe.avatarStatus !== 'processing') return;
+        const checkedMe = await fetchLatestMe();
+        if (checkGenerationRef.current !== generation) return;
+        if (checkedMe && checkedMe.avatarStatus !== 'processing') {
+          const { avatarUrl, avatarStatus } = checkedMe;
+          replaceMe({ ...latestMeRef.current, avatarUrl, avatarStatus });
+
+          return;
+        }
         const checksSoFar = checksMade + 1;
         if (checksSoFar < MAX_PROCESSING_CHECKS) {
           checkAfterAnInterval(checksSoFar);
         } else {
-          setRoundThatTookTooLong(uploadRound);
+          setRoundThatTookTooLong(checkRound);
         }
       }, PROCESSING_CHECK_INTERVAL_MILLIS);
     };
     checkAfterAnInterval(0);
 
     return () => {
-      isWatching = false;
+      checkGenerationRef.current += 1;
       clearTimeout(checkTimer);
     };
-  }, [isProcessing, uploadRound, replaceMe]);
+  }, [isProcessing, checkRound, replaceMe]);
 
-  return roundThatTookTooLong === uploadRound;
+  const cancelChecks = () => {
+    checkGenerationRef.current += 1;
+  };
+
+  return { hasTakenTooLong: roundThatTookTooLong === checkRound, cancelChecks };
 }
 
 export function AvatarChanger({ me }: { me: Me }) {
   const replaceMe = useReplaceMe();
   const [problem, setProblem] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadRound, setUploadRound] = useState(0);
+  const [checkRound, setCheckRound] = useState(0);
   const isProcessing = me.avatarStatus === 'processing';
-  const hasTakenTooLong = useCheckWhileProcessing(isProcessing, uploadRound);
+  const { hasTakenTooLong, cancelChecks } = useCheckWhileProcessing(me, checkRound);
 
   const upload = async (avatar: File) => {
     setIsUploading(true);
+    cancelChecks();
     try {
       replaceMe(await uploadAvatar(avatar));
-      setUploadRound((previousRound) => previousRound + 1);
     } catch (error) {
       console.error('The avatar could not be uploaded', error);
       setProblem(AVATAR_UPLOAD_FAILED_MESSAGE);
     } finally {
       setIsUploading(false);
+      setCheckRound((previousRound) => previousRound + 1);
     }
   };
 

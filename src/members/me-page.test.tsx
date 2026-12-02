@@ -314,4 +314,24 @@ describe('changing the avatar on /me', () => {
     expect(pageAvatar(page)).toHaveAttribute('src', ann.avatarUrl);
     expect(requestsTo(AVATAR_CONFIRM_URL)).toEqual([]);
   });
+
+  test('a username saved while processing survives the check that finds the avatar ready', async () => {
+    const annRenamed = { ...annProcessing, username: 'Ace.High', displayName: 'Ace.High' };
+    serveMeInTurn([ann, annUploaded]);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    acceptUsernameUpdates(annRenamed);
+    const page = await openMe();
+    await uploadWithFakeTimers(page);
+
+    const usernameField = within(page).getByRole('textbox', { name: 'Username' });
+    fireEvent.change(usernameField, { target: { value: 'Ace.High' } });
+    fireEvent.click(within(page).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => within(page).getByRole('heading', { name: 'Ace.High' }));
+    await waitSeconds(1);
+
+    expect(pageAvatar(page)).toHaveAttribute('src', UPLOADED_AVATAR_URL);
+    expect(within(page).getByRole('heading', { name: 'Ace.High' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Signed in as Ace.High' })).toBeInTheDocument();
+  });
 });

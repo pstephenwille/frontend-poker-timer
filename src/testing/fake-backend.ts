@@ -70,7 +70,7 @@ export function signIn(me: Me) {
   responderByUrl.set(ME_URL, () => Response.json(me));
 }
 
-/** Each GET /api/me answers the next Me in turn, and the last one from then on, as an avatar's processing finishes. */
+/** The real backend's Me changes once an avatar's processing finishes, so later checks need a later answer. */
 export function serveMeInTurn(answers: Me[]) {
   let answersGiven = 0;
   responderByUrl.set(ME_URL, () => {

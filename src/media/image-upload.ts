@@ -35,9 +35,8 @@ async function postToStorage(grant: UploadGrant, image: File) {
 }
 
 /**
- * The backend grants an upload at `${imageUrl}/uploads` and confirms it at `imageUrl`, for Tournament photos and
- * avatars alike. Resolves to the confirmation's JSON for the caller to parse. Only call with an image that
- * imageProblem accepted, so its type is one storage allows.
+ * The confirmation is a Tournament for a photo and a Me for an avatar, so the caller parses it. Only call with an
+ * image that imageProblem accepted, so its type is one storage allows.
  */
 export async function uploadImage(imageUrl: string, image: File): Promise<unknown> {
   const contentType = ImageContentType.parse(image.type);

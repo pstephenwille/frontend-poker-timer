@@ -93,6 +93,21 @@ export function acceptUsernameUpdates(updatedMe: Me) {
   responderByUrl.set(routeWithMethod('PATCH', ME_URL), () => Response.json(updatedMe));
 }
 
+/** The backend's answer waits until the returned function is called, so the avatar can change while the save runs. */
+export function holdUsernameUpdate(updatedMe: Me): () => void {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  responderByUrl.set(routeWithMethod('PATCH', ME_URL), async () => {
+    await answered;
+
+    return Response.json(updatedMe);
+  });
+
+  return answer;
+}
+
 export function refuseTakenUsername() {
   const envelope = { error: { code: 'username_taken', message: 'That username is already in use' } };
   responderByUrl.set(routeWithMethod('PATCH', ME_URL), () => Response.json(envelope, { status: CONFLICT }));

@@ -8,6 +8,7 @@ import {
   acceptAvatarRemovalThenFailMe,
   acceptUsernameUpdates,
   failPhotoStorage,
+  holdUsernameUpdate,
   AVATAR_CONFIRM_URL,
   AVATAR_GRANT_URL,
   AVATAR_MEDIA_ID,
@@ -398,6 +399,28 @@ describe('going back to the Google avatar on /me', () => {
     expect(consoleError).toHaveBeenCalledWith('Your avatar could not be checked', expect.any(Error));
     expect(within(page).queryByRole('presentation')).not.toBeInTheDocument();
     expect(within(screen.getByRole('button', { name: /^Signed in as / })).queryByRole('presentation')).not.toBeInTheDocument();
+    expect(within(page).queryByRole('button', { name: 'Use Google avatar' })).not.toBeInTheDocument();
+  });
+
+  test('a username save that answers after the removal keeps the Google avatar', async () => {
+    const user = userEvent.setup();
+    const annRenamedBeforeRemoval = { ...annUploaded, username: 'Ace.High', displayName: 'Ace.High' };
+    signIn(annUploaded);
+    serveMemberProfile(annProfile);
+    acceptAvatarRemoval(ann);
+    const answerUsernameSave = holdUsernameUpdate(annRenamedBeforeRemoval);
+    const page = await openMe();
+
+    await user.clear(await within(page).findByRole('textbox', { name: 'Username' }));
+    await user.type(within(page).getByRole('textbox', { name: 'Username' }), 'Ace.High');
+    await user.click(within(page).getByRole('button', { name: 'Save' }));
+    await user.click(within(page).getByRole('button', { name: 'Use Google avatar' }));
+    await vi.waitFor(() => expect(pageAvatar(page)).toHaveAttribute('src', ann.avatarUrl));
+    answerUsernameSave();
+
+    expect(await within(page).findByRole('heading', { name: 'Ace.High' })).toBeInTheDocument();
+    expect(pageAvatar(page)).toHaveAttribute('src', ann.avatarUrl);
+    expect(headerAvatar()).toHaveAttribute('src', ann.avatarUrl);
     expect(within(page).queryByRole('button', { name: 'Use Google avatar' })).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import type { Me } from '@pstephenwille/poker-timer-contracts';
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 
 export type CurrentMemberState =
   | { status: 'checking' }
@@ -28,6 +28,23 @@ export function useReplaceMe(): (me: Me) => void {
   if (!replaceMe) throw new Error('useReplaceMe must be used inside a CurrentMemberProvider');
 
   return replaceMe;
+}
+
+/**
+ * A username save and an avatar change can answer in either order, and each answer carries a Me from before the
+ * other, so each copies only the fields it changed onto the latest Me instead of replacing it whole.
+ */
+export function useUpdateLatestMe(me: Me): (changedFields: Partial<Me>) => void {
+  const replaceMe = useReplaceMe();
+  const latestMeRef = useRef(me);
+
+  useEffect(function rememberLatestMe() {
+    latestMeRef.current = me;
+  });
+
+  return useCallback((changedFields: Partial<Me>) => {
+    replaceMe({ ...latestMeRef.current, ...changedFields });
+  }, [replaceMe]);
 }
 
 /** Another Admin can remove this one's Admin role mid-session; the backend's 403 admin_only is the only sign of it. */

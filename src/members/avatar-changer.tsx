@@ -2,7 +2,7 @@ import type { Me } from '@pstephenwille/poker-timer-contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACCEPTED_IMAGE_TYPES, imageProblem } from '../media/image-upload';
 import { removeAvatar, uploadAvatar } from './avatar-api';
-import { useReplaceMe } from './current-member';
+import { useReplaceMe, useUpdateLatestMe } from './current-member';
 import { fetchMe } from './me-api';
 
 const AVATAR_UPLOAD_FAILED_MESSAGE = "Your avatar couldn't be uploaded. Try again.";
@@ -25,18 +25,12 @@ async function fetchLatestMe() {
   }
 }
 
-/** An avatar answer may be older than a username saved meanwhile, so only its avatar replaces the latest Me. */
 function useReplaceAvatar(me: Me) {
-  const replaceMe = useReplaceMe();
-  const latestMeRef = useRef(me);
-
-  useEffect(function rememberLatestMe() {
-    latestMeRef.current = me;
-  });
+  const updateLatestMe = useUpdateLatestMe(me);
 
   return useCallback(({ avatarUrl, avatarStatus }: OwnAvatar) => {
-    replaceMe({ ...latestMeRef.current, avatarUrl, avatarStatus });
-  }, [replaceMe]);
+    updateLatestMe({ avatarUrl, avatarStatus });
+  }, [updateLatestMe]);
 }
 
 /**

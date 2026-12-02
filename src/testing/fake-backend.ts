@@ -1,9 +1,18 @@
-import type { ErrorEnvelope, LeaderboardEntry, Me, MemberProfile, MemberSummary, TournamentPage } from '@pstephenwille/poker-timer-contracts';
+import type {
+  ErrorEnvelope,
+  LeaderboardEntry,
+  Me,
+  MemberProfile,
+  MemberSummary,
+  Tournament,
+  TournamentPage,
+  UpdateTournament,
+} from '@pstephenwille/poker-timer-contracts';
 import { tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { vi } from 'vitest';
 import type { MemberAction } from '../admin/member-actions-api';
 
-type RouteResponder = () => Response | Promise<Response>;
+type RouteResponder = (init?: RequestInit) => Response | Promise<Response>;
 
 const LEADERBOARD_URL = '/api/leaderboard';
 const ME_URL = '/api/me';
@@ -27,6 +36,7 @@ const serverError: RouteResponder = () => new Response('Bad gateway', { status: 
 const notFound: RouteResponder = () => new Response('Not found', { status: 404 });
 
 let responderByUrl = new Map<string, RouteResponder>();
+let servedMembers: MemberSummary[] = [];
 
 /** Most routes answer whatever the method; one registered with its method, like PATCH /api/me, is told apart from GET. */
 const routeWithMethod = (method: string, url: string) => `${method} ${url}`;
@@ -41,7 +51,8 @@ function responderFor(url: string, method = 'GET') {
  */
 export function resetFakeBackend() {
   responderByUrl = new Map([[ME_URL, signedOut]]);
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => responderFor(url, init?.method)()));
+  servedMembers = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => responderFor(url, init?.method)(init)));
 }
 
 export function serveLeaderboard(entries: LeaderboardEntry[]) {
@@ -86,6 +97,7 @@ export function serveMemberProfile(profile: MemberProfile) {
 }
 
 export function serveMembers(members: MemberSummary[]) {
+  servedMembers = members;
   responderByUrl.set(MEMBERS_URL, () => Response.json(members));
 }
 
@@ -144,6 +156,37 @@ export function failTournamentPages() {
 
 export function failTournamentPageAfter(cursor: string) {
   responderByUrl.set(routeWithMethod('GET', tournamentPageUrl(cursor)), serverError);
+}
+
+function participantsAfter(stored: Tournament, participantIds: string[] | undefined) {
+  if (!participantIds) return stored.participants;
+  const knownParticipants = [...stored.participants, ...servedMembers];
+
+  return participantIds.map((participantId) => {
+    const known = knownParticipants.find((participant) => participant.id === participantId);
+    if (!known) throw new Error(`The fake backend knows no Member ${participantId}`);
+
+    return { id: known.id, displayName: known.displayName };
+  });
+}
+
+function editedTournament(stored: Tournament, changes: UpdateTournament): Tournament {
+  const { participantIds, ...otherChanges } = changes;
+
+  return { ...stored, ...otherChanges, participants: participantsAfter(stored, participantIds) };
+}
+
+/** Each PATCH's changes are kept, so /admin, fetched after Save, shows the Tournament as the real backend would. */
+export function serveEditableTournament(original: Tournament) {
+  let stored = original;
+  const tournamentUrl = `${TOURNAMENTS_URL}/${original.id}`;
+  responderByUrl.set(routeWithMethod('GET', tournamentUrl), () => Response.json(stored));
+  responderByUrl.set(routeWithMethod('GET', TOURNAMENTS_URL), () => Response.json({ items: [stored], nextCursor: null }));
+  responderByUrl.set(routeWithMethod('PATCH', tournamentUrl), (init) => {
+    stored = editedTournament(stored, JSON.parse(String(init?.body)));
+
+    return Response.json(stored);
+  });
 }
 
 export function refuseTournaments(status: number, envelope: ErrorEnvelope) {

@@ -1,4 +1,5 @@
 import { MemberProfile } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 import { MEMBERS_URL } from '../tournaments/members-api';
 
 const memberProfileUrl = (memberId: string) => `${MEMBERS_URL}/${memberId}`;
@@ -10,5 +11,5 @@ export async function fetchMemberProfile(memberId: string): Promise<MemberProfil
     throw new Error(`GET ${url} answered ${response.status}`);
   }
 
-  return MemberProfile.parse(await response.json());
+  return parseLeniently(MemberProfile, await response.json());
 }

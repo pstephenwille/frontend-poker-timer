@@ -1,4 +1,5 @@
 import { ImageContentType, UploadGrant } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 
 const photoUrl = (tournamentId: string) => `/api/tournaments/${tournamentId}/photo`;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -8,7 +9,7 @@ async function requestUploadGrant(tournamentId: string, contentType: ImageConten
   const response = await fetch(url, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ contentType }) });
   if (!response.ok) throw new Error(`POST ${url} answered ${response.status}`);
 
-  return UploadGrant.parse(await response.json());
+  return parseLeniently(UploadGrant, await response.json());
 }
 
 /** Storage checks the grant's policy against the fields before the file, so the file goes last. */

@@ -1,4 +1,5 @@
 import { ErrorEnvelope, MemberSummary } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently, safeParseLeniently } from '../parse-leniently';
 
 export type MemberAction = 'deactivate' | 'reactivate';
 
@@ -24,10 +25,10 @@ export async function sendMemberAction(action: MemberAction, memberId: string): 
   const url = memberActionUrl(action, memberId);
   const response = await fetch(url, { method: 'POST' });
   if (!response.ok) {
-    const envelope = ErrorEnvelope.safeParse(await response.json().catch(() => null));
+    const envelope = safeParseLeniently(ErrorEnvelope, await response.json().catch(() => null));
     if (envelope.success) throw new MemberActionRefusedError(envelope.data.error.code, envelope.data.error.message);
     throw new Error(`POST ${url} answered ${response.status}`);
   }
 
-  return MemberSummary.parse(await response.json());
+  return parseLeniently(MemberSummary, await response.json());
 }

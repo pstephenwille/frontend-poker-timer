@@ -1,4 +1,5 @@
 import { Me, type UpdateMe } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 
 const ME_URL = '/api/me';
 const UNAUTHORIZED = 401;
@@ -15,7 +16,7 @@ export async function fetchMe(): Promise<Me | null> {
     throw new Error(`GET ${ME_URL} answered ${response.status}`);
   }
 
-  return Me.parse(await response.json());
+  return parseLeniently(Me, await response.json());
 }
 
 export async function updateMe(update: UpdateMe): Promise<Me> {
@@ -29,5 +30,5 @@ export async function updateMe(update: UpdateMe): Promise<Me> {
     throw new Error(`PATCH ${ME_URL} answered ${response.status}`);
   }
 
-  return Me.parse(await response.json());
+  return parseLeniently(Me, await response.json());
 }

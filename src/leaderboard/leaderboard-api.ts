@@ -1,4 +1,5 @@
 import { Leaderboard } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 
 const LEADERBOARD_URL = '/api/leaderboard';
 
@@ -8,5 +9,5 @@ export async function fetchLeaderboard(): Promise<Leaderboard> {
     throw new Error(`GET ${LEADERBOARD_URL} answered ${response.status}`);
   }
 
-  return Leaderboard.parse(await response.json());
+  return parseLeniently(Leaderboard, await response.json());
 }

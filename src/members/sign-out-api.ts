@@ -1,4 +1,5 @@
 import { Logout } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 
 const LOGOUT_URL = '/api/auth/logout';
 
@@ -9,5 +10,5 @@ export async function endSession(): Promise<string> {
     throw new Error(`POST ${LOGOUT_URL} answered ${response.status}`);
   }
 
-  return Logout.parse(await response.json()).signOutUrl;
+  return parseLeniently(Logout, await response.json()).signOutUrl;
 }

@@ -45,6 +45,8 @@ Each stage serves the frontend and `/api/*` from the same address. The media buc
 
 Only CI deploys the frontend to `dev` and `prod`: every merge to `master` runs `.github/workflows/deliver.yml`, which deploys `dev`, then `prod` after approval in its GitHub environment. The README's "Deployment and CI setup" and "CI/CD" sections describe the workflows, the settings they need and when to approve `prod`. Don't deploy to either stage by hand.
 
+After the `dev` deploy, and before approving `prod`, check that `/`, `/leaderboard`, `/tournaments/new` and `/me` serve the new `assets/index-*.js` and `/api/leaderboard` answers 200.
+
 ## Running the frontend against a personal stage
 
 Against an ordinary stage, sign-in can't complete from localhost: Google returns to the stage's own address, and the backend refuses a `POST` whose `Origin` is localhost. A personal stage deployed with `LOCAL_FRONTEND_ORIGIN` serves localhost instead (backend `README.md`, "Serve a local frontend dev server from a personal stage").

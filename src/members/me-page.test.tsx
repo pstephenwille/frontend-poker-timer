@@ -5,6 +5,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import {
   acceptAvatarRemoval,
+  acceptAvatarRemovalThenFailMe,
   acceptUsernameUpdates,
   failPhotoStorage,
   AVATAR_CONFIRM_URL,
@@ -380,5 +381,23 @@ describe('going back to the Google avatar on /me', () => {
     expect(consoleError).toHaveBeenCalledWith('The uploaded avatar could not be removed', expect.any(Error));
     expect(pageAvatar(page)).toHaveAttribute('src', UPLOADED_AVATAR_URL);
     expect(within(page).getByRole('button', { name: 'Use Google avatar' })).toBeEnabled();
+  });
+
+  test('a removal whose follow-up check fails still drops the uploaded avatar and asks for a reload', async () => {
+    const user = userEvent.setup();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    signIn(annUploaded);
+    serveMemberProfile(annProfile);
+    const page = await openMe();
+    const button = await within(page).findByRole('button', { name: 'Use Google avatar' });
+    acceptAvatarRemovalThenFailMe();
+
+    await user.click(button);
+
+    expect(await within(page).findByRole('alert')).toHaveTextContent('Your uploaded avatar was removed. Reload the page to see your Google avatar.');
+    expect(consoleError).toHaveBeenCalledWith('Your avatar could not be checked', expect.any(Error));
+    expect(within(page).queryByRole('presentation')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: /^Signed in as / })).queryByRole('presentation')).not.toBeInTheDocument();
+    expect(within(page).queryByRole('button', { name: 'Use Google avatar' })).not.toBeInTheDocument();
   });
 });

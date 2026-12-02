@@ -253,6 +253,12 @@ export function acceptAvatarRemoval(meWithGoogleAvatar: Me) {
   });
 }
 
+/** The removal succeeds but every later GET /api/me fails, so the Google avatar's URL can't be learned. */
+export function acceptAvatarRemovalThenFailMe() {
+  responderByUrl.set(routeWithMethod('DELETE', AVATAR_CONFIRM_URL), () => new Response(null, { status: NO_CONTENT }));
+  failMe();
+}
+
 /** Storage refuses the post, as S3 does when the grant's policy isn't met. */
 export function failPhotoStorage() {
   responderByUrl.set(PHOTO_STORAGE_URL, () => new Response('<Error><Code>AccessDenied</Code></Error>', { status: FORBIDDEN }));

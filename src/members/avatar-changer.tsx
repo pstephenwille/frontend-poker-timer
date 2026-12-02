@@ -7,6 +7,10 @@ import { fetchMe } from './me-api';
 
 const AVATAR_UPLOAD_FAILED_MESSAGE = "Your avatar couldn't be uploaded. Try again.";
 const AVATAR_REMOVAL_FAILED_MESSAGE = "Your Google avatar couldn't be restored. Try again.";
+const RELOAD_FOR_GOOGLE_AVATAR_MESSAGE = 'Your uploaded avatar was removed. Reload the page to see your Google avatar.';
+const UNKNOWN_GOOGLE_AVATAR = { avatarUrl: null, avatarStatus: 'google' } as const;
+
+type OwnAvatar = Pick<Me, 'avatarUrl' | 'avatarStatus'>;
 const PROCESSING_CHECK_INTERVAL_MILLIS = 1000;
 const MAX_PROCESSING_CHECKS = 3;
 const TAKING_LONGER_MESSAGE = 'Your photo is taking longer than expected. Check back later.';
@@ -30,7 +34,7 @@ function useReplaceAvatar(me: Me) {
     latestMeRef.current = me;
   });
 
-  return useCallback(({ avatarUrl, avatarStatus }: Me) => {
+  return useCallback(({ avatarUrl, avatarStatus }: OwnAvatar) => {
     replaceMe({ ...latestMeRef.current, avatarUrl, avatarStatus });
   }, [replaceMe]);
 }
@@ -41,8 +45,7 @@ function useReplaceAvatar(me: Me) {
  * differs on every answer. A new upload cancels the checks in flight, so a late answer about the previous avatar
  * can't replace the new one.
  */
-function useCheckWhileProcessing(me: Me, checkRound: number) {
-  const replaceAvatar = useReplaceAvatar(me);
+function useCheckWhileProcessing(me: Me, checkRound: number, replaceAvatar: (avatar: OwnAvatar) => void) {
   const [roundThatTookTooLong, setRoundThatTookTooLong] = useState<number | null>(null);
   const checkGenerationRef = useRef(0);
   const isProcessing = me.avatarStatus === 'processing';
@@ -94,7 +97,7 @@ export function AvatarChanger({ me }: { me: Me }) {
   const [checkRound, setCheckRound] = useState(0);
   const isProcessing = me.avatarStatus === 'processing';
   const hasUploadedAvatar = me.avatarStatus === 'uploaded';
-  const { hasTakenTooLong, cancelChecks } = useCheckWhileProcessing(me, checkRound);
+  const { hasTakenTooLong, cancelChecks } = useCheckWhileProcessing(me, checkRound, replaceAvatar);
 
   const upload = async (avatar: File) => {
     setIsUploading(true);
@@ -110,17 +113,31 @@ export function AvatarChanger({ me }: { me: Me }) {
     }
   };
 
+  const showGoogleAvatar = async () => {
+    const checkedMe = await fetchLatestMe();
+    if (checkedMe) {
+      replaceAvatar(checkedMe);
+
+      return;
+    }
+    replaceAvatar(UNKNOWN_GOOGLE_AVATAR);
+    setProblem(RELOAD_FOR_GOOGLE_AVATAR_MESSAGE);
+  };
+
   const restoreGoogleAvatar = async () => {
     setProblem(null);
     setIsRemoving(true);
     try {
-      replaceAvatar(await removeAvatar());
+      await removeAvatar();
     } catch (error) {
       console.error('The uploaded avatar could not be removed', error);
       setProblem(AVATAR_REMOVAL_FAILED_MESSAGE);
-    } finally {
       setIsRemoving(false);
+
+      return;
     }
+    await showGoogleAvatar();
+    setIsRemoving(false);
   };
 
   const changeAvatar = async (avatar: File | undefined) => {

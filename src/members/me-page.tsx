@@ -4,7 +4,7 @@ import { formatDollars, formatWinCount, formatWinRate } from '../leaderboard/for
 import { handName } from '../leaderboard/hand-names';
 import { MemberAvatar } from '../leaderboard/member-avatar';
 import { AvatarChanger } from './avatar-changer';
-import { ACCOUNT_CHECK_FAILED_MESSAGE, useCurrentMember, useReplaceMe } from './current-member';
+import { ACCOUNT_CHECK_FAILED_MESSAGE, useCurrentMember, useUpdateLatestMe } from './current-member';
 import { updateMe, UsernameTakenError } from './me-api';
 import { SignInLink } from './sign-in-link';
 import { useMemberProfile } from './use-member-profile';
@@ -24,7 +24,7 @@ function usernameFailureMessage(error: unknown): string {
 }
 
 function UsernameForm({ me }: { me: Me }) {
-  const replaceMe = useReplaceMe();
+  const updateLatestMe = useUpdateLatestMe(me);
   const [usernameDraft, setUsernameDraft] = useState(me.username ?? '');
   const [problem, setProblem] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -34,7 +34,7 @@ function UsernameForm({ me }: { me: Me }) {
     setIsSending(true);
     try {
       const updatedMe = await updateMe({ username });
-      replaceMe(updatedMe);
+      updateLatestMe({ username: updatedMe.username, displayName: updatedMe.displayName });
       setUsernameDraft(updatedMe.username ?? '');
     } catch (error) {
       setProblem(usernameFailureMessage(error));

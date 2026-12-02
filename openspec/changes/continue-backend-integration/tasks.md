@@ -11,7 +11,7 @@
 - [x] 2.4 Add the Username field with Save and Clear to `/me` (Decision 44): check with the contracts' `Username` schema before `PATCH /api/me`, show "That username is taken." on 409, and update the header's display name after either; verify app-level tests for saving, a taken name, a name that breaks the rules, and clearing
 - [x] 2.5 **Backend PR:** add `avatarStatus` (`"google"`, `"processing"` or `"uploaded"`) to `Me`, with its tests and the `user-profiles` spec in `add-mvp-backend`; release contracts 1.2.0 and deploy to `dev` (Decision 43); verify the backend's `pnpm test`, `pnpm check`, `pnpm typecheck` and `openspec validate add-mvp-backend --strict`
 - [x] 2.6 Move to contracts 1.2.0 and add "Change avatar" to `/me` (Decision 43): the Tournament photo's type and size checks, shared rather than copied; upload and confirm at once; show "Processing…" and fetch `GET /api/me` every couple of seconds until `avatarStatus` isn't `"processing"`; verify app-level tests for a good upload, a refused file, and processing finishing
-- [ ] 2.7 Add "Use Google avatar" to `/me`, shown only when `avatarStatus` is `"uploaded"`, calling `DELETE /api/me/avatar` (Decision 43); verify app-level tests that it shows only then and that the page and header show the Google avatar after
+- [x] 2.7 Add "Use Google avatar" to `/me`, shown only when `avatarStatus` is `"uploaded"`, calling `DELETE /api/me/avatar` (Decision 43); verify app-level tests that it shows only then and that the page and header show the Google avatar after
 - [ ] 2.8 Deploy slice 4 to `dev` (`handoff.md`, "Deploying the frontend by hand") and check it there: Me from the menu, the stats, a username saved, taken and cleared, an avatar uploaded from a phone and then removed
 
 ## 3. Admin UI

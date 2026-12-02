@@ -12,7 +12,7 @@
 - [x] 2.5 **Backend PR:** add `avatarStatus` (`"google"`, `"processing"` or `"uploaded"`) to `Me`, with its tests and the `user-profiles` spec in `add-mvp-backend`; release contracts 1.2.0 and deploy to `dev` (Decision 43); verify the backend's `pnpm test`, `pnpm check`, `pnpm typecheck` and `openspec validate add-mvp-backend --strict`
 - [x] 2.6 Move to contracts 1.2.0 and add "Change avatar" to `/me` (Decision 43): the Tournament photo's type and size checks, shared rather than copied; upload and confirm at once; show "Processing…" and fetch `GET /api/me` every couple of seconds until `avatarStatus` isn't `"processing"`; verify app-level tests for a good upload, a refused file, and processing finishing
 - [x] 2.7 Add "Use Google avatar" to `/me`, shown only when `avatarStatus` is `"uploaded"`, calling `DELETE /api/me/avatar` (Decision 43); verify app-level tests that it shows only then and that the page and header show the Google avatar after
-- [ ] 2.8 Deploy slice 4 to `dev` (`handoff.md`, "Deploying the frontend") and check it there: Me from the menu, the stats, a username saved, taken and cleared, an avatar uploaded from a phone and then removed
+- [x] 2.8 Deploy slice 4 to `dev` (`handoff.md`, "Deploying the frontend") and check it there: Me from the menu, the stats, a username saved, taken and cleared, an avatar uploaded from a phone and then removed
 
 ## 3. Admin UI
 
@@ -24,7 +24,7 @@
 - [x] 3.6 Add the Tournaments section: newest first, each row's date, Winner, Winning Hand, Pot, Participant count and Edit, and Show more following the cursor, with no Delete (Decision 68); verify app-level tests for one page and for Show more
 - [x] 3.7 Add editing at `/admin/tournaments/:id`: the Record form filled in, Save sending only the changed fields and returning to `/admin`, Cancel, and deactivated Participants kept (Decision 69); verify app-level tests for changing one field, a deactivated Participant kept, and Cancel
 - [x] 3.8 Let the edit form replace or remove the Tournament's photo (Decision 69); verify app-level tests for replacing and for removing it
-- [ ] 3.9 **Human:** check the admin UI on `dev` with two Google accounts: make the second an Admin, remove it, deactivate and reactivate them, and edit a Tournament's Winning Hand and photo
+- [x] 3.9 **Human:** check the admin UI on `dev` with two Google accounts: make the second an Admin, remove it, deactivate and reactivate them, and edit a Tournament's Winning Hand and photo
 
 ## 4. Loose ends
 

@@ -650,6 +650,21 @@ button:hover {
         padding-inline: 2rem;
     }
 
+    .edit-tournament-photo {
+        display: grid;
+        gap: 0.5rem;
+
+        img {
+            max-width: 100%;
+            max-height: 16rem;
+            border-radius: 6px;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
     .photo-retry {
         display: flex;
         flex-wrap: wrap;

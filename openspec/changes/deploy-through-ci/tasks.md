@@ -1,6 +1,6 @@
 ## 1. Checks and build
 
-- [ ] 1.1 Add `.github/workflows/pr-gate.yml`: on every pull request, install with the contracts package read through `GITHUB_TOKEN`, then `pnpm lint`, `pnpm test` and `pnpm build` (Decision 54); verify a PR runs it and a deliberately failing test fails it
+- [x] 1.1 Add `.github/workflows/pr-gate.yml`: on every pull request, install with the contracts package read through `GITHUB_TOKEN`, then `pnpm lint`, `pnpm test` and `pnpm build` (Decision 54); verify a PR runs it and a deliberately failing test fails it
 - [ ] 1.2 Turn on Vite's build manifest (`build.manifest: true`); verify `pnpm build` writes `dist/.vite/manifest.json` naming every file under `dist/assets/`
 
 ## 2. Account setup (by hand)

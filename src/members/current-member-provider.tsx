@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { CurrentMemberContext, type CurrentMemberState } from './current-member';
+import type { Me } from '@pstephenwille/poker-timer-contracts';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { CurrentMemberContext, ReplaceMeContext, type CurrentMemberState } from './current-member';
 import { fetchMe } from './me-api';
 
 /** Checked once per page load: signing in and out both reload the page. */
@@ -23,5 +24,11 @@ export function CurrentMemberProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <CurrentMemberContext value={state}>{children}</CurrentMemberContext>;
+  const replaceMe = useCallback((me: Me) => setState({ status: 'signedIn', me }), []);
+
+  return (
+    <CurrentMemberContext value={state}>
+      <ReplaceMeContext value={replaceMe}>{children}</ReplaceMeContext>
+    </CurrentMemberContext>
+  );
 }

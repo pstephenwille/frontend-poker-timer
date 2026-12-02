@@ -1,12 +1,11 @@
 import {
-  ImageContentType,
-  MAX_UPLOAD_BYTES,
   type CreateTournament,
   type HandCategory,
   type Tournament,
   type TournamentDetails,
   type UpdateTournament,
 } from '@pstephenwille/poker-timer-contracts';
+import { imageProblem } from '../media/image-upload';
 
 /** The form's fields as entered, before they are known to make a valid Tournament. */
 export interface TournamentDraft {
@@ -21,16 +20,7 @@ export interface TournamentDraft {
   photo: File | null;
 }
 
-const BYTES_PER_MEGABYTE = 1024 * 1024;
-
-/** Checked before saving, because storage would refuse it only after the Tournament is already recorded. */
-function photoProblem(photo: File | null): string | null {
-  if (!photo) return null;
-  if (!ImageContentType.safeParse(photo.type).success) return 'The photo must be a JPEG, PNG, HEIC or WebP image.';
-  if (photo.size > MAX_UPLOAD_BYTES) return `The photo must be ${MAX_UPLOAD_BYTES / BYTES_PER_MEGABYTE} MB or smaller.`;
-
-  return null;
-}
+const photoProblem = (photo: File | null) => photo && imageProblem(photo, 'photo');
 
 const optionalFields = ({ finalHandOpponentIds, note }: TournamentDraft) => ({
   ...(finalHandOpponentIds.length > 0 && { finalHandOpponentIds }),

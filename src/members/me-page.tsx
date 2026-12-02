@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { formatDollars, formatWinCount, formatWinRate } from '../leaderboard/format';
 import { handName } from '../leaderboard/hand-names';
 import { MemberAvatar } from '../leaderboard/member-avatar';
+import { AvatarChanger } from './avatar-changer';
 import { ACCOUNT_CHECK_FAILED_MESSAGE, useCurrentMember, useReplaceMe } from './current-member';
 import { updateMe, UsernameTakenError } from './me-api';
 import { SignInLink } from './sign-in-link';
@@ -128,6 +129,7 @@ function MemberProfileView({ me }: { me: Me }) {
           {me.username && <p>Username: {me.username}</p>}
         </div>
       </div>
+      <AvatarChanger me={me} />
       <UsernameForm me={me} />
       <MemberStatsLoader key={me.id} memberId={me.id} />
     </>

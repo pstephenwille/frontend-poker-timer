@@ -712,6 +712,19 @@ button:hover {
     margin: 0;
 }
 
+.me-avatar-changer {
+    margin: 1.5rem 0;
+}
+
+.me-avatar-changer p {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+}
+
+.me-avatar-problem {
+    color: #ff8a80;
+}
+
 .me-username {
     display: flex;
     flex-wrap: wrap;

@@ -1,8 +1,23 @@
 import { me as ann, memberProfile as annProfile } from '@pstephenwille/poker-timer-contracts/fixtures';
-import { screen, within } from '@testing-library/react';
+import { MAX_UPLOAD_BYTES } from '@pstephenwille/poker-timer-contracts';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
-import { acceptUsernameUpdates, refuseTakenUsername, requestedUrls, requestsTo, serveMemberProfile, signIn } from '../testing/fake-backend';
+import {
+  acceptUsernameUpdates,
+  failPhotoStorage,
+  AVATAR_CONFIRM_URL,
+  AVATAR_GRANT_URL,
+  AVATAR_MEDIA_ID,
+  PHOTO_STORAGE_URL,
+  refuseTakenUsername,
+  requestedUrls,
+  requestsTo,
+  serveAvatarUploads,
+  serveMemberProfile,
+  serveMeInTurn,
+  signIn,
+} from '../testing/fake-backend';
 import { renderApp } from '../testing/render-app';
 
 const newcomer = { ...ann, username: null, displayName: 'Dee Newcomer', avatarUrl: null };
@@ -152,5 +167,151 @@ describe('the username on /me', () => {
     expect(within(page).getByRole('textbox', { name: 'Username' })).toHaveValue('');
     expect(within(page).queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
     expect(usernameUpdates()).toEqual([{ username: null }]);
+  });
+});
+
+const UPLOADED_AVATAR_URL = 'https://media.example.test/avatars/ann-512.jpg';
+const annProcessing = { ...ann, avatarStatus: 'processing' as const };
+const annUploaded = { ...ann, avatarStatus: 'uploaded' as const, avatarUrl: UPLOADED_AVATAR_URL };
+const newAvatar = new File(['avatar bytes'], 'me.jpg', { type: 'image/jpeg' });
+
+const pageAvatar = (page: HTMLElement) => within(page).getByRole('presentation');
+const headerAvatar = () => within(screen.getByRole('button', { name: /^Signed in as / })).getByRole('presentation');
+const CHECK_INTERVAL_MILLIS = 1000;
+const TAKING_LONGER_MESSAGE = 'Your photo is taking longer than expected. Check back later.';
+
+const waitSeconds = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * CHECK_INTERVAL_MILLIS));
+
+/**
+ * Testing Library waits on a real timeout after each query and event, so the timeouts are faked only once /me is
+ * open, and from then on the page is changed with fireEvent and checked with vi.waitFor.
+ */
+async function uploadWithFakeTimers(page: HTMLElement) {
+  const field = await within(page).findByLabelText('Change avatar');
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.change(field, { target: { files: [newAvatar] } });
+  await vi.waitFor(() => within(page).getByText('Processing…'));
+}
+
+const meChecks = () => requestsTo('/api/me').filter((init) => !init?.method || init.method === 'GET');
+const avatarRequests = () => requestedUrls().filter((url) => url.startsWith('/api/me/avatar') || url === PHOTO_STORAGE_URL);
+const filePostedToStorage = () => {
+  const body = requestsTo(PHOTO_STORAGE_URL)[0]?.body;
+  if (!(body instanceof FormData)) throw new Error('The storage post had no form data');
+
+  return body;
+};
+
+describe('changing the avatar on /me', () => {
+  test('a JPEG under 10 MB is uploaded and confirmed at once, and the page shows Processing…', async () => {
+    const user = userEvent.setup();
+    signIn(ann);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    const page = await openMe();
+
+    await user.upload(await within(page).findByLabelText('Change avatar'), newAvatar);
+
+    expect(await within(page).findByText('Processing…')).toBeInTheDocument();
+    expect(requestsTo(AVATAR_GRANT_URL).map((init) => JSON.parse(String(init?.body)))).toEqual([{ contentType: 'image/jpeg' }]);
+    expect(filePostedToStorage().get('file')).toBe(newAvatar);
+    expect(requestsTo(AVATAR_CONFIRM_URL).map((init) => JSON.parse(String(init?.body)))).toEqual([{ mediaId: AVATAR_MEDIA_ID }]);
+  });
+
+  describe('a file that would be refused says why and uploads nothing', () => {
+    test('is not an image type the backend accepts', async () => {
+      signIn(ann);
+      serveMemberProfile(annProfile);
+      serveAvatarUploads(annProcessing);
+      const page = await openMe();
+      const animation = new File(['gif bytes'], 'me.gif', { type: 'image/gif' });
+
+      fireEvent.change(await within(page).findByLabelText('Change avatar'), { target: { files: [animation] } });
+
+      expect(await within(page).findByRole('alert')).toHaveTextContent('The avatar must be a JPEG, PNG, HEIC or WebP image.');
+      expect(avatarRequests()).toEqual([]);
+    });
+
+    test('is larger than 10 MB', async () => {
+      const user = userEvent.setup();
+      signIn(ann);
+      serveMemberProfile(annProfile);
+      serveAvatarUploads(annProcessing);
+      const page = await openMe();
+      const hugeAvatar = new File(['x'], 'huge.jpg', { type: 'image/jpeg' });
+      Object.defineProperty(hugeAvatar, 'size', { value: MAX_UPLOAD_BYTES + 1 });
+
+      await user.upload(await within(page).findByLabelText('Change avatar'), hugeAvatar);
+
+      expect(await within(page).findByRole('alert')).toHaveTextContent('The avatar must be 10 MB or smaller.');
+      expect(avatarRequests()).toEqual([]);
+    });
+  });
+
+  test('checks GET /api/me every second while processing, then shows the new avatar on the page and in the header', async () => {
+    serveMeInTurn([ann, annProcessing, annUploaded]);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    const page = await openMe();
+    await uploadWithFakeTimers(page);
+    const checksBeforeUpload = meChecks().length;
+
+    await waitSeconds(1);
+    expect(within(page).getByText('Processing…')).toBeInTheDocument();
+    await waitSeconds(1);
+
+    expect(within(page).queryByText('Processing…')).not.toBeInTheDocument();
+    expect(pageAvatar(page)).toHaveAttribute('src', UPLOADED_AVATAR_URL);
+    expect(headerAvatar()).toHaveAttribute('src', UPLOADED_AVATAR_URL);
+    await waitSeconds(3);
+    expect(meChecks().length - checksBeforeUpload).toBe(2);
+  });
+
+  test('still processing after 3 seconds stops checking and says the photo is taking longer', async () => {
+    serveMeInTurn([ann, annProcessing]);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    const page = await openMe();
+    await uploadWithFakeTimers(page);
+    const checksBeforeUpload = meChecks().length;
+
+    await waitSeconds(3);
+
+    expect(within(page).getByText(TAKING_LONGER_MESSAGE)).toBeInTheDocument();
+    expect(within(page).queryByText('Processing…')).not.toBeInTheDocument();
+    await waitSeconds(5);
+    expect(meChecks().length - checksBeforeUpload).toBe(3);
+  });
+
+  test('leaving /me while processing stops checking', async () => {
+    serveMeInTurn([ann, annProcessing]);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    const page = await openMe();
+    await uploadWithFakeTimers(page);
+    const checksBeforeLeaving = meChecks().length;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Signed in as Ann.AllIn' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Leaderboard' }));
+    await waitSeconds(3);
+
+    expect(meChecks().length).toBe(checksBeforeLeaving);
+  });
+
+  test('an upload storage refuses says so, logs the error and keeps the old avatar', async () => {
+    const user = userEvent.setup();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    signIn(ann);
+    serveMemberProfile(annProfile);
+    serveAvatarUploads(annProcessing);
+    failPhotoStorage();
+    const page = await openMe();
+
+    await user.upload(await within(page).findByLabelText('Change avatar'), newAvatar);
+
+    expect(await within(page).findByRole('alert')).toHaveTextContent("Your avatar couldn't be uploaded. Try again.");
+    expect(consoleError).toHaveBeenCalledWith('The avatar could not be uploaded', expect.any(Error));
+    expect(pageAvatar(page)).toHaveAttribute('src', ann.avatarUrl);
+    expect(requestsTo(AVATAR_CONFIRM_URL)).toEqual([]);
   });
 });

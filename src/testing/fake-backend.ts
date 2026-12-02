@@ -25,6 +25,9 @@ export const PHOTO_STORAGE_URL = 'https://media.example.test/uploads';
 export const PHOTO_CONFIRM_URL = `/api/tournaments/${tournament.id}/photo`;
 export const PHOTO_GRANT_FIELDS = { key: 'uploads/7a1e2c3d.jpg', policy: 'example-policy' };
 const PHOTO_MEDIA_ID = '7a1e2c3d-4b5f-4e6a-8c9d-0e1f2a3b4c5d';
+export const AVATAR_GRANT_URL = '/api/me/avatar/uploads';
+export const AVATAR_CONFIRM_URL = '/api/me/avatar';
+export const AVATAR_MEDIA_ID = '3c9b8a7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d';
 const CREATED = 201;
 const NO_CONTENT = 204;
 const FORBIDDEN = 403;
@@ -65,6 +68,17 @@ export function failLeaderboard() {
 
 export function signIn(me: Me) {
   responderByUrl.set(ME_URL, () => Response.json(me));
+}
+
+/** Each GET /api/me answers the next Me in turn, and the last one from then on, as an avatar's processing finishes. */
+export function serveMeInTurn(answers: Me[]) {
+  let answersGiven = 0;
+  responderByUrl.set(ME_URL, () => {
+    const answer = answers[Math.min(answersGiven, answers.length - 1)];
+    answersGiven += 1;
+
+    return Response.json(answer);
+  });
 }
 
 export function signInAsAdmin(me: Me) {
@@ -209,12 +223,25 @@ export function refuseTournaments(status: number, envelope: ErrorEnvelope) {
 }
 
 /** The grant expires an hour after the request, as the backend's does. */
-export function servePhotoUploads() {
-  const expiresAt = Date.now() + ONE_HOUR_MILLIS;
-  const grant = { mediaId: PHOTO_MEDIA_ID, url: PHOTO_STORAGE_URL, fields: PHOTO_GRANT_FIELDS, expiresAt };
-  responderByUrl.set(PHOTO_GRANT_URL, () => Response.json(grant, { status: CREATED }));
+function uploadGrant(mediaId: string) {
+  return { mediaId, url: PHOTO_STORAGE_URL, fields: PHOTO_GRANT_FIELDS, expiresAt: Date.now() + ONE_HOUR_MILLIS };
+}
+
+function acceptStoragePosts() {
   responderByUrl.set(PHOTO_STORAGE_URL, () => new Response(null, { status: NO_CONTENT }));
+}
+
+export function servePhotoUploads() {
+  responderByUrl.set(PHOTO_GRANT_URL, () => Response.json(uploadGrant(PHOTO_MEDIA_ID), { status: CREATED }));
+  acceptStoragePosts();
   responderByUrl.set(PHOTO_CONFIRM_URL, () => Response.json({ ...tournament, photo: { status: 'processing' } }));
+}
+
+/** Confirming answers with the Member's Me, whose avatarStatus is "processing" until the backend has resized the image. */
+export function serveAvatarUploads(confirmedMe: Me) {
+  responderByUrl.set(routeWithMethod('POST', AVATAR_GRANT_URL), () => Response.json(uploadGrant(AVATAR_MEDIA_ID), { status: CREATED }));
+  acceptStoragePosts();
+  responderByUrl.set(routeWithMethod('POST', AVATAR_CONFIRM_URL), () => Response.json(confirmedMe));
 }
 
 /** Storage refuses the post, as S3 does when the grant's policy isn't met. */

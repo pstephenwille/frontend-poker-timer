@@ -1,4 +1,5 @@
 import { Members } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently } from '../parse-leniently';
 
 export const MEMBERS_URL = '/api/members';
 
@@ -8,5 +9,5 @@ export async function fetchMembers(): Promise<Members> {
     throw new Error(`GET ${MEMBERS_URL} answered ${response.status}`);
   }
 
-  return Members.parse(await response.json());
+  return parseLeniently(Members, await response.json());
 }

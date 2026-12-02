@@ -1,4 +1,5 @@
 import { CreateTournament, ErrorEnvelope, Tournament, TournamentPage } from '@pstephenwille/poker-timer-contracts';
+import { parseLeniently, safeParseLeniently } from '../parse-leniently';
 
 const TOURNAMENTS_URL = '/api/tournaments';
 
@@ -6,7 +7,7 @@ const TOURNAMENTS_URL = '/api/tournaments';
 export class TournamentRefusedError extends Error {}
 
 async function refusalMessage(response: Response): Promise<string | null> {
-  const envelope = ErrorEnvelope.safeParse(await response.json().catch(() => null));
+  const envelope = safeParseLeniently(ErrorEnvelope, await response.json().catch(() => null));
 
   return envelope.success ? envelope.data.error.message : null;
 }
@@ -23,7 +24,7 @@ export async function recordTournament(details: CreateTournament): Promise<Tourn
     throw new Error(`POST ${TOURNAMENTS_URL} answered ${response.status}`);
   }
 
-  return Tournament.parse(await response.json());
+  return parseLeniently(Tournament, await response.json());
 }
 
 const tournamentPageUrl = (cursor: string | null) =>
@@ -37,5 +38,5 @@ export async function fetchTournamentPage(cursor: string | null): Promise<Tourna
     throw new Error(`GET ${url} answered ${response.status}`);
   }
 
-  return TournamentPage.parse(await response.json());
+  return parseLeniently(TournamentPage, await response.json());
 }

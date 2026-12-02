@@ -31,9 +31,11 @@
 - [ ] 4.1 Check, on `dev` or `prod`, that cancelling at Google shows "Sign-in was cancelled." Google shows Cancel only on its consent screen, which it skips once consent is given, so use a private window or remove the app at https://myaccount.google.com/connections first. It has been skipped twice.
 - [ ] 4.2 Review the choices made while building slice 3 (`handoff.md`, "Choices made while building slice 3") and turn any change wanted into its own task here
 - [ ] 4.3 Drop a Participant who is no longer listed (deactivated) from the form's draft when the Participant list refreshes, so the backend doesn't refuse the save; verify an app-level test
+- [x] 4.4 Parse backend responses leniently: ignore keys the frontend doesn't know, still check the keys it does, so a backend release that adds a field can deploy before or after the frontend moves to the new contracts version (Decision 83); verify app-level tests
 
 ## 5. Later: to be specced as their own changes
 
 - [ ] 5.1 Tournament history: a page every Member can see, listing past Tournaments, each one openable, with Edit and Delete for its recorder and for Admins (deferred from the admin UI design, which gives editing to Admins only, on `/admin`)
 - [ ] 5.2 Many groups: creating a group, joining one, Admin as a role within a group, and the Leaderboard, Members and Tournaments scoped to a group (deferred from the admin UI design, which keeps one group)
 - [ ] 5.3 Retention: decide what is pruned (Tournament photos only, or whole Tournaments, e.g. older than 5 years), when, and what pruning means for the Leaderboard, a Member's stats and the Reigning Champion (deferred from the admin UI design, which has no Delete)
+- [ ] 5.4 Use only the contracts' types in the frontend: settle whether the contracts package publishes types without Zod as a runtime dependency for the frontend, what replaces the frontend's runtime uses of schemas (checking a username with `Username` before saving, Decision 44, and a photo's type with `ImageContentType`), and what the frontend does with a malformed response once it no longer validates (Decision 83 made response parsing lenient as a stopgap)

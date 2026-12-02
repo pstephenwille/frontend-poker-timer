@@ -41,6 +41,14 @@ describe('assetsToDelete', () => {
       'assets/felt-OLDER.jpg',
     ])
   })
+  it('deletes nothing when the live manifest names the same files as the new one, as on a re-run', () => {
+    const liveManifest = {
+      'index.html': { file: 'assets/index-NEW.js', css: ['assets/index-NEW.css'] },
+    }
+    const bucketAssets = ['assets/index-OLD.js', 'assets/index-NEW.js', 'assets/index-NEW.css']
+
+    expect(assetsToDelete({ bucketAssets, previousManifest: liveManifest, newManifest })).toEqual([])
+  })
 })
 
 describe('syncCommands', () => {

@@ -15,18 +15,35 @@ export interface PrunePlan {
   newManifest: ViteManifest
 }
 
+/**
+ * A live manifest naming the same files as the new build means the build it replaced is unknown:
+ * a re-run after the new manifest was uploaded, or a merge that left the build unchanged.
+ * Pruning then would delete the assets of the build that open tabs still use.
+ */
 export function assetsToDelete({ bucketAssets, previousManifest, newManifest }: PrunePlan): string[] {
   if (previousManifest === null) {
     return []
   }
 
-  const keptAssets = new Set([...filesNamedIn(previousManifest), ...filesNamedIn(newManifest)])
+  const previousFiles = filesNamedIn(previousManifest)
+  const newFiles = filesNamedIn(newManifest)
+  if (nameSameFiles(previousFiles, newFiles)) {
+    return []
+  }
+
+  const keptAssets = new Set([...previousFiles, ...newFiles])
 
   return bucketAssets.filter((assetKey) => !keptAssets.has(assetKey))
 }
 
-function filesNamedIn(manifest: ViteManifest): string[] {
-  return Object.values(manifest).flatMap((chunk) => [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])])
+function filesNamedIn(manifest: ViteManifest): Set<string> {
+  return new Set(
+    Object.values(manifest).flatMap((chunk) => [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]),
+  )
+}
+
+function nameSameFiles(previousFiles: Set<string>, newFiles: Set<string>): boolean {
+  return previousFiles.size === newFiles.size && [...previousFiles].every((file) => newFiles.has(file))
 }
 
 export interface SyncTarget {

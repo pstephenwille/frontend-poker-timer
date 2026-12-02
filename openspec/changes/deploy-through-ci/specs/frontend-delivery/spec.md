@@ -33,7 +33,7 @@ An upload SHALL send files under `assets/` with `Cache-Control: public, max-age=
 - **THEN** it fetches the new `index.html` and the assets it names
 
 ### Requirement: The previous build's assets survive one deploy
-An upload SHALL keep every file under `assets/` named in the new build's Vite manifest or in the manifest it replaces, and SHALL delete every other file under `assets/`. When the bucket has no previous `.vite/manifest.json`, the upload SHALL delete nothing under `assets/` and SHALL log a warning.
+An upload SHALL keep every file under `assets/` named in the new build's Vite manifest or in the manifest it replaces, and SHALL delete every other file under `assets/`. When the bucket has no previous `.vite/manifest.json`, the upload SHALL delete nothing under `assets/` and SHALL log a warning. When the bucket's manifest names the same files as the new build's, as on a re-run of a deploy that had already uploaded it, the upload SHALL delete nothing under `assets/`.
 
 #### Scenario: A tab open across a deploy
 - **WHEN** a tab loaded before a deploy requests a chunk of its build afterwards
@@ -46,3 +46,7 @@ An upload SHALL keep every file under `assets/` named in the new build's Vite ma
 #### Scenario: No previous manifest
 - **WHEN** an upload finds no `.vite/manifest.json` in the bucket, as on the first CI deploy over a build uploaded by hand
 - **THEN** it deletes nothing under `assets/`, logs a warning, and the next upload prunes the files named in neither manifest
+
+#### Scenario: A deploy re-run after a failure
+- **WHEN** a deploy that had uploaded the new manifest fails, and is re-run
+- **THEN** it deletes nothing under `assets/`, so the build it replaced is still served

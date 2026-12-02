@@ -32,7 +32,12 @@ function readLiveManifest(bucket: string): ViteManifest | null {
     return null
   }
 
-  return JSON.parse(aws(['s3', 'cp', `s3://${bucket}/${MANIFEST_KEY}`, '-']))
+  const manifestUrl = `s3://${bucket}/${MANIFEST_KEY}`
+  try {
+    return JSON.parse(aws(['s3', 'cp', manifestUrl, '-']))
+  } catch (error) {
+    throw new Error(`Cannot read ${manifestUrl}. Replace it with the live build's manifest, or delete it to deploy without pruning.`, { cause: error })
+  }
 }
 
 function readBuiltManifest(distDirectory: string): ViteManifest {
@@ -52,8 +57,22 @@ function pruneAssets(bucket: string, previousManifest: ViteManifest | null, newM
   }
 
   const bucketAssets = listKeys(bucket, ASSETS_PREFIX)
-  for (const assetKey of assetsToDelete({ bucketAssets, previousManifest, newManifest })) {
-    console.log(aws(['s3', 'rm', `s3://${bucket}/${assetKey}`]))
+  const prunedAssets = assetsToDelete({ bucketAssets, previousManifest, newManifest })
+  if (prunedAssets.length === 0) {
+    return
+  }
+
+  deleteObjects(bucket, prunedAssets)
+  console.log(`Pruned ${prunedAssets.length} assets:\n${prunedAssets.join('\n')}`)
+}
+
+/** delete-objects exits 0 even when some keys fail, so its Errors list is checked here. */
+function deleteObjects(bucket: string, keys: string[]): void {
+  const deleteRequest = JSON.stringify({ Objects: keys.map((key) => ({ Key: key })), Quiet: true })
+  const response = aws(['s3api', 'delete-objects', '--bucket', bucket, '--delete', deleteRequest, '--output', 'json'])
+  const failedDeletes = response.trim() ? JSON.parse(response).Errors ?? [] : []
+  if (failedDeletes.length > 0) {
+    throw new Error(`Could not delete from s3://${bucket}: ${JSON.stringify(failedDeletes)}`)
   }
 }
 

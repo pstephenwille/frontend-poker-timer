@@ -54,6 +54,10 @@ export function signIn(me: Me) {
   responderByUrl.set(ME_URL, () => Response.json(me));
 }
 
+export function signInAsAdmin(me: Me) {
+  signIn({ ...me, isAdmin: true });
+}
+
 export function failMe() {
   responderByUrl.set(ME_URL, serverError);
 }

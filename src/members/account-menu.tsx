@@ -68,7 +68,7 @@ export function AccountMenu({ me }: { me: Me }) {
       {isOpen && (
         <div className="account-menu-items">
           <nav className="site-nav" onClick={closeMenu}>
-            <SiteNavLinks />
+            <SiteNavLinks isAdmin={me.isAdmin} />
           </nav>
           <hr />
           <SignOutButton />

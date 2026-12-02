@@ -1,7 +1,7 @@
 import { ErrorEnvelope, MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { parseLeniently, safeParseLeniently } from '../parse-leniently';
 
-export type MemberAction = 'deactivate' | 'reactivate';
+export type MemberAction = 'deactivate' | 'reactivate' | 'grant-admin' | 'revoke-admin';
 
 const ADMIN_ONLY_CODE = 'admin_only';
 

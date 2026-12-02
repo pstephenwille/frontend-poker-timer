@@ -24,6 +24,7 @@ import { renderApp } from '../testing/render-app';
 const LEAVING_LOCKED_HINT = 'Pause the game to leave the timer';
 const NOT_AN_ADMIN_MESSAGE = 'Only an Admin can see this page';
 const [annMember, bob, cal] = members;
+const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const FORBIDDEN = 403;
 const NO_TOURNAMENTS: TournamentPage = { items: [], nextCursor: null };
@@ -134,11 +135,25 @@ describe('the Members section', () => {
     signInAsAdmin(ann);
   });
 
-  test("the Admin's own row shows no actions", async () => {
+  test("the Admin's own row shows the Admin badge and no actions, so no Remove Admin", async () => {
+    serveMembers([{ ...annMember, isAdmin: true }, bob, cal]);
+
     renderApp('/admin');
 
     const ownRow = await findMemberRow(annMember.displayName);
+    expect(within(ownRow).getByText('Admin')).toBeInTheDocument();
     expect(within(ownRow).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test("a Member's username shows on their row, and nothing shows when it's unset", async () => {
+    serveMembers([annMember, { ...bob, username: 'bobby' }, cal]);
+
+    renderApp('/admin');
+
+    const bobRow = await findMemberRow(bob.displayName);
+    expect(within(bobRow).getByText('@bobby')).toBeInTheDocument();
+    const calRow = await findMemberRow(cal.displayName);
+    expect(within(calRow).queryByText(/^@/)).not.toBeInTheDocument();
   });
 
   test('an active Member is offered Deactivate, and a deactivated one the Deactivated badge and Reactivate', async () => {
@@ -166,6 +181,50 @@ describe('the Members section', () => {
     answerDeactivate();
     expect(await within(bobRow).findByRole('button', { name: 'Reactivate' })).toBeEnabled();
     expect(within(bobRow).getByText('Deactivated')).toBeInTheDocument();
+  });
+
+  test('Make Admin is disabled while it runs, and the row then shows the Admin badge and Remove Admin', async () => {
+    const answerGrant = holdMemberAction('grant-admin', cal);
+    const user = userEvent.setup();
+    renderApp('/admin');
+    const calRow = await findMemberRow(cal.displayName);
+
+    await user.click(within(calRow).getByRole('button', { name: 'Make Admin' }));
+
+    expect(within(calRow).getByRole('button', { name: 'Make Admin' })).toBeDisabled();
+    expect(within(calRow).getByRole('button', { name: 'Reactivate' })).toBeDisabled();
+    expect(within(calRow).queryByText('Admin')).not.toBeInTheDocument();
+    answerGrant();
+    expect(await within(calRow).findByRole('button', { name: 'Remove Admin' })).toBeEnabled();
+    expect(within(calRow).getByText('Admin')).toBeInTheDocument();
+  });
+
+  test('Remove Admin drops the Admin badge and brings back Make Admin', async () => {
+    acceptMemberAction('revoke-admin', bob);
+    const user = userEvent.setup();
+    renderApp('/admin');
+    const bobRow = await findMemberRow(bob.displayName);
+    expect(within(bobRow).getByText('Admin')).toBeInTheDocument();
+
+    await user.click(within(bobRow).getByRole('button', { name: 'Remove Admin' }));
+
+    expect(await within(bobRow).findByRole('button', { name: 'Make Admin' })).toBeEnabled();
+    expect(within(bobRow).queryByText('Admin')).not.toBeInTheDocument();
+    expect(within(bobRow).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
+  });
+
+  test('should the backend refuse Remove Admin as one\'s own, its message shows and the Admin badge stays', async () => {
+    const refusal = { error: { code: 'cannot_remove_own_admin', message: 'An admin cannot remove their own admin role' } };
+    refuseMemberAction('revoke-admin', bob, BAD_REQUEST, refusal);
+    const user = userEvent.setup();
+    renderApp('/admin');
+    const bobRow = await findMemberRow(bob.displayName);
+
+    await user.click(within(bobRow).getByRole('button', { name: 'Remove Admin' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.error.message);
+    expect(within(bobRow).getByText('Admin')).toBeInTheDocument();
+    expect(within(bobRow).getByRole('button', { name: 'Remove Admin' })).toBeEnabled();
   });
 
   test('Reactivate brings back Deactivate and drops the Deactivated badge', async () => {

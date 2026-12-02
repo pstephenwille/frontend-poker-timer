@@ -25,24 +25,49 @@ type MembersState =
 type MemberRowProps = {
   member: MemberSummary;
   isOwnRow: boolean;
-  isSending: boolean;
+  sendingAction: MemberAction | undefined;
   onAction: (action: MemberAction, member: MemberSummary) => void;
 };
 
-function MemberRow({ member, isOwnRow, isSending, onAction }: MemberRowProps) {
+type MemberActionButtonProps = {
+  action: MemberAction;
+  label: string;
+  sendingAction: MemberAction | undefined;
+  onPress: (action: MemberAction) => void;
+};
+
+function MemberActionButton({ action, label, sendingAction, onPress }: MemberActionButtonProps) {
+  const isSendingThis = sendingAction === action;
+
+  return (
+    <button type="button" disabled={sendingAction !== undefined} aria-busy={isSendingThis} onClick={() => onPress(action)}>
+      {isSendingThis && <span className="button-spinner" aria-hidden="true" />}
+      {label}
+    </button>
+  );
+}
+
+function MemberRow({ member, isOwnRow, sendingAction, onAction }: MemberRowProps) {
+  const adminAction: MemberAction = member.isAdmin ? 'revoke-admin' : 'grant-admin';
+  const adminLabel = member.isAdmin ? 'Remove Admin' : 'Make Admin';
   const activationAction: MemberAction = member.active ? 'deactivate' : 'reactivate';
   const activationLabel = member.active ? 'Deactivate' : 'Reactivate';
+  const pressAction = (action: MemberAction) => onAction(action, member);
 
   return (
     <li className="admin-member" aria-label={member.displayName}>
       <MemberAvatar displayName={member.displayName} avatarUrl={member.avatarUrl} />
-      <span className="admin-member-name">{member.displayName}</span>
+      <span className="admin-member-name">
+        {member.displayName}
+        {member.username && <span className="admin-member-username">@{member.username}</span>}
+      </span>
+      {member.isAdmin && <span className="member-badge">Admin</span>}
       {!member.active && <span className="member-badge">Deactivated</span>}
       {!isOwnRow && (
-        <button type="button" disabled={isSending} aria-busy={isSending} onClick={() => onAction(activationAction, member)}>
-          {isSending && <span className="button-spinner" aria-hidden="true" />}
-          {activationLabel}
-        </button>
+        <>
+          <MemberActionButton action={adminAction} label={adminLabel} sendingAction={sendingAction} onPress={pressAction} />
+          <MemberActionButton action={activationAction} label={activationLabel} sendingAction={sendingAction} onPress={pressAction} />
+        </>
       )}
     </li>
   );
@@ -50,7 +75,7 @@ function MemberRow({ member, isOwnRow, isSending, onAction }: MemberRowProps) {
 
 export function MembersSection({ ownMemberId }: { ownMemberId: string }) {
   const [state, setState] = useState<MembersState>({ status: 'loading' });
-  const [sendingMemberIds, setSendingMemberIds] = useState<ReadonlySet<string>>(new Set());
+  const [sendingActionByMemberId, setSendingActionByMemberId] = useState<ReadonlyMap<string, MemberAction>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
   const recheckMe = useRecheckMe();
 
@@ -77,11 +102,14 @@ export function MembersSection({ ownMemberId }: { ownMemberId: string }) {
       : current);
   };
 
-  const markSending = (memberId: string, isSending: boolean) => {
-    setSendingMemberIds((current) => {
-      const next = new Set(current);
-      if (isSending) next.add(memberId);
-      else next.delete(memberId);
+  const markSending = (memberId: string, action: MemberAction) => {
+    setSendingActionByMemberId((current) => new Map(current).set(memberId, action));
+  };
+
+  const markSent = (memberId: string) => {
+    setSendingActionByMemberId((current) => {
+      const next = new Map(current);
+      next.delete(memberId);
 
       return next;
     });
@@ -89,14 +117,14 @@ export function MembersSection({ ownMemberId }: { ownMemberId: string }) {
 
   const act = async (action: MemberAction, member: MemberSummary) => {
     setProblem(null);
-    markSending(member.id, true);
+    markSending(member.id, action);
     try {
       replaceMember(await sendMemberAction(action, member.id));
     } catch (error) {
       if (error instanceof MemberActionRefusedError && error.isAdminOnly) await recheckMe();
       setProblem(actionFailureMessage(error));
     } finally {
-      markSending(member.id, false);
+      markSent(member.id);
     }
   };
 
@@ -113,7 +141,7 @@ export function MembersSection({ ownMemberId }: { ownMemberId: string }) {
               key={member.id}
               member={member}
               isOwnRow={member.id === ownMemberId}
-              isSending={sendingMemberIds.has(member.id)}
+              sendingAction={sendingActionByMemberId.get(member.id)}
               onAction={act}
             />
           ))}

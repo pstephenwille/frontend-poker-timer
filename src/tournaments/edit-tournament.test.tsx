@@ -1,3 +1,4 @@
+import type { MemberSummary } from '@pstephenwille/poker-timer-contracts';
 import { me as ann, members, tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
@@ -5,7 +6,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { failPhotoStorage, PHOTO_MEDIA_ID, PHOTO_STORAGE_URL, requestsTo, serveEditableTournament, serveLeaderboard, serveMembers, signIn, signInAsAdmin } from '../testing/fake-backend';
 import { inactiveCal, openRecordForm, participant, save, winningHandChoice } from '../testing/record-tournament-form';
 
-const dee = { id: '0b7f3e2a-9c4d-4e1f-8a6b-5c2d7e9f1a3b', displayName: 'Dee', avatarUrl: null, active: true };
+const dee: MemberSummary = {
+  id: '0b7f3e2a-9c4d-4e1f-8a6b-5c2d7e9f1a3b',
+  displayName: 'Dee',
+  username: null,
+  avatarUrl: null,
+  active: true,
+  isAdmin: false,
+};
 const EDIT_URL = `/admin/tournaments/${tournament.id}`;
 const TOURNAMENT_URL = `/api/tournaments/${tournament.id}`;
 

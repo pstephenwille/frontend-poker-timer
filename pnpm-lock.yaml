@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@pstephenwille/poker-timer-contracts':
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.3.0
+        version: 1.3.0
       '@tsparticles/confetti':
         specifier: ^4.6.0
         version: 4.6.0
@@ -423,8 +423,8 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@pstephenwille/poker-timer-contracts@1.2.0':
-    resolution: {integrity: sha512-Cr3G8bY2U0al3I0P/xTerlKUdMjipOnSMCVB8n2WyDDgbjzXeUsdjrybSIEYPyZoSj8V1zyBt0v9tjp84hseqg==, tarball: https://npm.pkg.github.com/download/@pstephenwille/poker-timer-contracts/1.2.0/05aef380f781783c1aa8b68720e4b14ecf98c80a}
+  '@pstephenwille/poker-timer-contracts@1.3.0':
+    resolution: {integrity: sha512-yflq97Y2HOsQSs3QFzTdN/Z/MiLtteRhyWVHPHgVBbiNfOZZi7hiAcOPXXwfn/stQMxstUGQAN5VfzXHzeCkKw==, tarball: https://npm.pkg.github.com/download/@pstephenwille/poker-timer-contracts/1.3.0/46c1fb27c1fb60e0f3fe2d8a8c6569eb05d96fbd}
 
   '@rollup/rollup-android-arm-eabi@4.34.9':
     resolution: {integrity: sha512-qZdlImWXur0CFakn2BJ2znJOdqYZKiedEPEVNTBrpfPjc/YuTGcaYZcdmNFTkUj3DU0ZM/AElcM8Ybww3xVLzA==}
@@ -1919,7 +1919,7 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.19.1
 
-  '@pstephenwille/poker-timer-contracts@1.2.0':
+  '@pstephenwille/poker-timer-contracts@1.3.0':
     dependencies:
       zod: 4.6.7
 

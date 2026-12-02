@@ -12,12 +12,12 @@
 - [x] 2.5 **Backend PR:** add `avatarStatus` (`"google"`, `"processing"` or `"uploaded"`) to `Me`, with its tests and the `user-profiles` spec in `add-mvp-backend`; release contracts 1.2.0 and deploy to `dev` (Decision 43); verify the backend's `pnpm test`, `pnpm check`, `pnpm typecheck` and `openspec validate add-mvp-backend --strict`
 - [x] 2.6 Move to contracts 1.2.0 and add "Change avatar" to `/me` (Decision 43): the Tournament photo's type and size checks, shared rather than copied; upload and confirm at once; show "Processing…" and fetch `GET /api/me` every couple of seconds until `avatarStatus` isn't `"processing"`; verify app-level tests for a good upload, a refused file, and processing finishing
 - [x] 2.7 Add "Use Google avatar" to `/me`, shown only when `avatarStatus` is `"uploaded"`, calling `DELETE /api/me/avatar` (Decision 43); verify app-level tests that it shows only then and that the page and header show the Google avatar after
-- [ ] 2.8 Deploy slice 4 to `dev` (`handoff.md`, "Deploying the frontend by hand") and check it there: Me from the menu, the stats, a username saved, taken and cleared, an avatar uploaded from a phone and then removed
+- [ ] 2.8 Deploy slice 4 to `dev` (`handoff.md`, "Deploying the frontend") and check it there: Me from the menu, the stats, a username saved, taken and cleared, an avatar uploaded from a phone and then removed
 
 ## 3. Admin UI
 
 - [x] 3.1 Design the admin UI, recording each answer as a numbered Decision, and split its build into one task per PR here (Decisions 59–77, session 11)
-- [ ] 3.2 **Backend:** build the change `admins-in-the-app` in `../backend-poker-timer` (its tasks 1.1 and 2.1, one PR each), ending with the contracts release that adds `isAdmin` to `MemberSummary`, deployed to `dev`
+- [x] 3.2 **Backend:** build the change `admins-in-the-app` in `../backend-poker-timer` (its tasks 1.1 and 2.1, one PR each: backend PRs #40 and #42), ending with the contracts release that adds `isAdmin` to `MemberSummary`, deployed to `dev`
 - [x] 3.3 Add **Admin** to the account menu for Admins only, held during play, and the `/admin` page with its two refusals: "Only an Admin can see this page" for other Members and Sign in when signed out (Decision 65); add the admin routes to `src/testing/fake-backend.ts`; verify app-level tests for an Admin, a Member who isn't one, a visitor signed out, and Admin disabled while Running
 - [x] 3.4 Add the Members section with the Deactivated badge and one-tap Deactivate and Reactivate, no actions on one's own row, the in-flight button, the failure banner and the 403 `admin_only` re-fetch (Decisions 66, 67 and 70); verify app-level tests for each row's actions, a refused action, and losing Admin mid-session
 - [x] 3.5 Move to the contracts release from 3.2 and add the Admin badge and one-tap Make Admin and Remove Admin (Decision 66); verify app-level tests for granting and removing, and no Remove Admin on one's own row

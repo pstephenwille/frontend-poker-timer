@@ -1,0 +1,125 @@
+import type { MemberSummary, Tournament } from '@pstephenwille/poker-timer-contracts';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { ADMIN_PATH } from '../app-paths';
+import { changedFields, draftOf, draftProblems } from './tournament-draft';
+import { Problems, TournamentFields, type MemberChoice } from './tournament-fields';
+import { useTournamentDraft } from './use-tournament-draft';
+import { fetchTournament, TournamentRefusedError, updateTournament } from './tournaments-api';
+import { useActiveMembers } from './use-active-members';
+
+const LOAD_FAILED_MESSAGE = "The Tournament couldn't be loaded. Reload the page to try again.";
+const SAVE_FAILED_MESSAGE = "The Tournament couldn't be saved. Try again.";
+
+type TournamentState =
+  | { status: 'loading' }
+  | { status: 'loaded'; tournament: Tournament }
+  | { status: 'failed' };
+
+function useTournament(tournamentId: string): TournamentState {
+  const [state, setState] = useState<TournamentState>({ status: 'loading' });
+
+  useEffect(function loadTournament() {
+    let isStillMounted = true;
+
+    fetchTournament(tournamentId)
+      .then((tournament) => {
+        if (isStillMounted) setState({ status: 'loaded', tournament });
+      })
+      .catch((error: unknown) => {
+        console.error('The Tournament could not be loaded', error);
+        if (isStillMounted) setState({ status: 'failed' });
+      });
+
+    return () => {
+      isStillMounted = false;
+    };
+  }, [tournamentId]);
+
+  return state;
+}
+
+/** A Participant deactivated since is still offered, checked, so saving never drops them (Decision 69). */
+function membersToOffer(activeMembers: MemberSummary[], tournament: Tournament): MemberChoice[] {
+  const activeIds = new Set(activeMembers.map((member) => member.id));
+  const deactivatedParticipants = tournament.participants.filter((participant) => !activeIds.has(participant.id));
+
+  return [...activeMembers, ...deactivatedParticipants];
+}
+
+function saveFailureMessage(error: unknown): string {
+  if (error instanceof TournamentRefusedError) return error.message;
+
+  console.error('The Tournament could not be saved', error);
+
+  return SAVE_FAILED_MESSAGE;
+}
+
+function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMembers }: {
+  tournament: Tournament;
+  members: MemberChoice[];
+  refreshFailed: boolean;
+  onRefreshMembers: () => void;
+}) {
+  const navigate = useNavigate();
+  const [originalDraft] = useState(() => draftOf(tournament));
+  const editor = useTournamentDraft(originalDraft);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const returnToAdmin = () => navigate(ADMIN_PATH);
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    const draftIssues = draftProblems(editor.draft, Date.now());
+    setProblems(draftIssues);
+    if (draftIssues.length > 0) return;
+
+    setIsSaving(true);
+    try {
+      await updateTournament(tournament.id, changedFields(originalDraft, editor.draft));
+      returnToAdmin();
+    } catch (error) {
+      setProblems([saveFailureMessage(error)]);
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form aria-label="Edit a Tournament" className="record-tournament-form" noValidate onSubmit={save}>
+      <TournamentFields
+        editor={editor}
+        members={members}
+        isLocked={isSaving}
+        refreshFailed={refreshFailed}
+        onRefreshMembers={onRefreshMembers}
+      />
+      <Problems messages={problems} />
+      <div className="edit-tournament-actions">
+        <button type="submit" disabled={isSaving}>Save</button>
+        <button type="button" disabled={isSaving} onClick={returnToAdmin}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** The Tournament and the Members are both fetched before the fields appear, so nothing is filled in half-loaded. */
+export function EditTournamentForm({ tournamentId }: { tournamentId: string }) {
+  const tournamentState = useTournament(tournamentId);
+  const activeMembers = useActiveMembers();
+
+  if (tournamentState.status === 'failed' || activeMembers.status === 'failed') {
+    return <p role="alert">{LOAD_FAILED_MESSAGE}</p>;
+  }
+  if (tournamentState.status === 'loading' || activeMembers.status === 'loading') return <p>Loading the Tournament…</p>;
+
+  return (
+    <EditTournamentFields
+      key={tournamentState.tournament.id}
+      tournament={tournamentState.tournament}
+      members={membersToOffer(activeMembers.members, tournamentState.tournament)}
+      refreshFailed={activeMembers.refreshFailed}
+      onRefreshMembers={activeMembers.refresh}
+    />
+  );
+}

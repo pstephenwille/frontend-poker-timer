@@ -3,6 +3,9 @@ import {
   MAX_UPLOAD_BYTES,
   type CreateTournament,
   type HandCategory,
+  type Tournament,
+  type TournamentDetails,
+  type UpdateTournament,
 } from '@pstephenwille/poker-timer-contracts';
 
 /** The form's fields as entered, before they are known to make a valid Tournament. */
@@ -66,5 +69,46 @@ export function toCreateTournament(draft: TournamentDraft): CreateTournament {
     winningHand: draft.winningHand,
     pot: Number(draft.pot),
     ...optionalFields(draft),
+  };
+}
+
+export function draftOf(tournament: Tournament): TournamentDraft {
+  return {
+    participantIds: tournament.participants.map((participant) => participant.id),
+    winnerId: tournament.winnerId,
+    winningHand: tournament.winningHand,
+    pot: String(tournament.pot),
+    playedOn: tournament.playedOn,
+    finalHandOpponentIds: tournament.finalHandOpponentIds,
+    note: tournament.note ?? '',
+    photo: null,
+  };
+}
+
+function toTournamentDetails(draft: TournamentDraft): TournamentDetails {
+  return {
+    ...toCreateTournament(draft),
+    finalHandOpponentIds: draft.finalHandOpponentIds,
+    note: draft.note.trim() ? draft.note : null,
+  };
+}
+
+/** Participants and Final Hand Opponents are sets, so checking them in another order changes nothing. */
+const haveSameIds = (storedIds: string[], editedIds: string[]) =>
+  storedIds.length === editedIds.length && storedIds.every((id) => editedIds.includes(id));
+
+/** Call only once draftProblems finds none in the edited draft. Only what changed is sent, as Decision 69 asks. */
+export function changedFields(original: TournamentDraft, edited: TournamentDraft): UpdateTournament {
+  const before = toTournamentDetails(original);
+  const after = toTournamentDetails(edited);
+
+  return {
+    ...(after.playedOn !== before.playedOn && { playedOn: after.playedOn }),
+    ...(!haveSameIds(before.participantIds, after.participantIds) && { participantIds: after.participantIds }),
+    ...(after.winnerId !== before.winnerId && { winnerId: after.winnerId }),
+    ...(after.winningHand !== before.winningHand && { winningHand: after.winningHand }),
+    ...(after.pot !== before.pot && { pot: after.pot }),
+    ...(!haveSameIds(before.finalHandOpponentIds, after.finalHandOpponentIds) && { finalHandOpponentIds: after.finalHandOpponentIds }),
+    ...(after.note !== before.note && { note: after.note }),
   };
 }

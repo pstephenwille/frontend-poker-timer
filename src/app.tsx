@@ -9,8 +9,9 @@ import { SigninErrorBanner } from './members/signin-error-banner';
 import { CurrentMemberProvider } from './members/current-member-provider';
 import { MePage } from './members/me-page';
 import { AdminPage } from './admin/admin-page';
+import { EditTournamentPage } from './admin/edit-tournament-page';
 import { RecordTournamentPage } from './tournaments/record-tournament-page';
-import { ADMIN_PATH, LEADERBOARD_PATH, ME_PATH, RECORD_TOURNAMENT_PATH, TIMER_PATH } from './app-paths';
+import { ADMIN_PATH, EDIT_TOURNAMENT_PATH, LEADERBOARD_PATH, ME_PATH, RECORD_TOURNAMENT_PATH, TIMER_PATH } from './app-paths';
 import { TimerFooter } from './components/timer-footer';
 
 const isTypingInFormField = (target: EventTarget | null) =>
@@ -76,6 +77,7 @@ export function App() {
             <Route path={RECORD_TOURNAMENT_PATH} element={<RecordTournamentPage />} />
             <Route path={ME_PATH} element={<MePage />} />
             <Route path={ADMIN_PATH} element={<AdminPage />} />
+            <Route path={EDIT_TOURNAMENT_PATH} element={<EditTournamentPage />} />
           </Routes>
         </main>
         {isTimerShown && <TimerFooter />}

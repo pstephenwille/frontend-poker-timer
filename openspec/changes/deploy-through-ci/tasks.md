@@ -5,7 +5,7 @@
 
 ## 2. Account setup (by hand)
 
-- [ ] 2.1 **Backend PR:** add `infra/aws-account/frontend-deploy-role-trust.json` (only `pstephenwille/frontend-poker-timer` in the `dev` and `prod` environments) and `frontend-deploy-role-policy.json` (list, get, put and delete objects in the `dev` and `prod` frontend buckets; create and get invalidations on their two distributions), with the `ACCOUNT_ID` placeholder; add the role's row to the backend README's AWS table (Decisions 52 and 58)
+- [x] 2.1 **Backend PR:** add `infra/aws-account/frontend-deploy-role-trust.json` (only `pstephenwille/frontend-poker-timer` in the `dev` and `prod` environments) and `frontend-deploy-role-policy.json` (list, get, put and delete objects in the `dev` and `prod` frontend buckets; create and get invalidations on their two distributions), with the `ACCOUNT_ID` placeholder; add the role's row to the backend README's AWS table (Decisions 52 and 58)
 - [ ] 2.2 By hand: create role `github-poker-timer-frontend` from those files; in this repo set the Actions variable `AWS_DEPLOY_ROLE_ARN`; create the `dev` and `prod` environments with `FRONTEND_BUCKET` and `DISTRIBUTION_ID` (Decision 53), and required reviewers on `prod`; grant this repo read access under the contracts package's **Manage Actions access**
 
 ## 3. Deploy

@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router';
-import { LEADERBOARD_PATH, RECORD_TOURNAMENT_PATH, TIMER_PATH } from '../app-paths';
+import { LEADERBOARD_PATH, ME_PATH, RECORD_TOURNAMENT_PATH, TIMER_PATH } from '../app-paths';
 import { TimerExitLink } from './timer-exit-link';
 
 const PAGES_IN_SITE_NAV = [
   { path: TIMER_PATH, label: 'Timer' },
   { path: LEADERBOARD_PATH, label: 'Leaderboard' },
   { path: RECORD_TOURNAMENT_PATH, label: 'Record' },
+  { path: ME_PATH, label: 'Me' },
 ];
 
 export function SiteNavLinks() {

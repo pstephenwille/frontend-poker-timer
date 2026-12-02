@@ -142,7 +142,6 @@ describe('the Members section', () => {
 
     const ownRow = await findMemberRow(annMember.displayName);
     expect(within(ownRow).getByText('Admin')).toBeInTheDocument();
-    expect(within(ownRow).queryByRole('button', { name: 'Remove Admin' })).not.toBeInTheDocument();
     expect(within(ownRow).queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -193,6 +192,7 @@ describe('the Members section', () => {
     await user.click(within(calRow).getByRole('button', { name: 'Make Admin' }));
 
     expect(within(calRow).getByRole('button', { name: 'Make Admin' })).toBeDisabled();
+    expect(within(calRow).getByRole('button', { name: 'Reactivate' })).toBeDisabled();
     expect(within(calRow).queryByText('Admin')).not.toBeInTheDocument();
     answerGrant();
     expect(await within(calRow).findByRole('button', { name: 'Remove Admin' })).toBeEnabled();
@@ -213,7 +213,7 @@ describe('the Members section', () => {
     expect(within(bobRow).getByRole('button', { name: 'Deactivate' })).toBeEnabled();
   });
 
-  test('a refused Remove Admin shows the backend\'s message and leaves the Admin badge', async () => {
+  test('should the backend refuse Remove Admin as one\'s own, its message shows and the Admin badge stays', async () => {
     const refusal = { error: { code: 'cannot_remove_own_admin', message: 'An admin cannot remove their own admin role' } };
     refuseMemberAction('revoke-admin', bob, BAD_REQUEST, refusal);
     const user = userEvent.setup();

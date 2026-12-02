@@ -1,14 +1,27 @@
 import { me as ann, members, tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { requestsTo, serveEditableTournament, serveLeaderboard, serveMembers, signIn, signInAsAdmin } from '../testing/fake-backend';
+import { PHOTO_MEDIA_ID, PHOTO_STORAGE_URL, requestsTo, serveEditableTournament, serveLeaderboard, serveMembers, signIn, signInAsAdmin } from '../testing/fake-backend';
 import { inactiveCal, openRecordForm, participant, save, winningHandChoice } from '../testing/record-tournament-form';
 
 const dee = { id: '0b7f3e2a-9c4d-4e1f-8a6b-5c2d7e9f1a3b', displayName: 'Dee', avatarUrl: null, active: true };
 const EDIT_URL = `/admin/tournaments/${tournament.id}`;
 const TOURNAMENT_URL = `/api/tournaments/${tournament.id}`;
 
+const PHOTO_URL = `${TOURNAMENT_URL}/photo`;
+const STORED_PHOTO_URL = tournament.photo?.status === 'ready' ? tournament.photo.url : 'the fixture has no ready photo';
+const newPhoto = new File(['new photo bytes'], 'final-table.jpg', { type: 'image/jpeg' });
+
 const patchesSent = () => requestsTo(TOURNAMENT_URL).filter((init) => init?.method === 'PATCH');
+const photoRequestMethods = () => requestsTo(PHOTO_URL).map((init) => init?.method);
+const storedPhoto = () => screen.queryByRole('img', { name: "The Tournament's photo" });
+
+async function reopenEditForm(user: UserEvent) {
+  await findTournamentRowTexts();
+  await user.click(screen.getByRole('link', { name: 'Edit' }));
+  await screen.findByRole('form', { name: 'Edit a Tournament' });
+}
 const patchBodies = () => patchesSent().map((init) => JSON.parse(String(init?.body)));
 
 async function findTournamentRowTexts() {
@@ -69,6 +82,38 @@ describe('editing a Tournament at /admin/tournaments/:id', () => {
 
     expect(await findTournamentRowTexts()).toEqual(['Jun 13, 2026', 'Ann.AllIn', 'Full House', '$120', '3', 'Edit']);
     expect(patchesSent()).toEqual([]);
+  });
+
+  test('replacing the photo uploads the new one when Save sends the other changes, and it shows as processing', async () => {
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+
+    await user.selectOptions(winningHandChoice(), 'Flush');
+    await user.upload(screen.getByLabelText('Replace photo'), newPhoto);
+    await save(user);
+    await reopenEditForm(user);
+
+    expect(patchBodies()).toEqual([{ winningHand: 'flush' }]);
+    expect(JSON.parse(String(requestsTo(`${PHOTO_URL}/uploads`)[0]?.body))).toEqual({ contentType: 'image/jpeg' });
+    expect((requestsTo(PHOTO_STORAGE_URL)[0]?.body as FormData).get('file')).toBe(newPhoto);
+    expect(JSON.parse(String(requestsTo(PHOTO_URL)[0]?.body))).toEqual({ mediaId: PHOTO_MEDIA_ID });
+    expect(storedPhoto()).not.toBeInTheDocument();
+    expect(screen.getByText('The photo is still processing.')).toBeInTheDocument();
+  });
+
+  test('removing the photo and saving deletes it, so the Tournament has no photo', async () => {
+    const user = openRecordForm(EDIT_URL);
+    await screen.findByRole('form', { name: 'Edit a Tournament' });
+    expect(storedPhoto()).toHaveAttribute('src', STORED_PHOTO_URL);
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await save(user);
+    await reopenEditForm(user);
+
+    expect(photoRequestMethods()).toEqual(['DELETE']);
+    expect(patchesSent()).toEqual([]);
+    expect(storedPhoto()).not.toBeInTheDocument();
+    expect(screen.getByText('No photo')).toBeInTheDocument();
   });
 
   test('a Tournament the backend does not have is said to be missing, with a way back to /admin', async () => {

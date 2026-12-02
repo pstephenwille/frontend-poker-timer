@@ -24,7 +24,7 @@ export const PHOTO_GRANT_URL = `/api/tournaments/${tournament.id}/photo/uploads`
 export const PHOTO_STORAGE_URL = 'https://media.example.test/uploads';
 export const PHOTO_CONFIRM_URL = `/api/tournaments/${tournament.id}/photo`;
 export const PHOTO_GRANT_FIELDS = { key: 'uploads/7a1e2c3d.jpg', policy: 'example-policy' };
-const PHOTO_MEDIA_ID = '7a1e2c3d-4b5f-4e6a-8c9d-0e1f2a3b4c5d';
+export const PHOTO_MEDIA_ID = '7a1e2c3d-4b5f-4e6a-8c9d-0e1f2a3b4c5d';
 export const AVATAR_GRANT_URL = '/api/me/avatar/uploads';
 export const AVATAR_CONFIRM_URL = '/api/me/avatar';
 export const AVATAR_MEDIA_ID = '3c9b8a7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d';
@@ -220,16 +220,32 @@ function editedTournament(stored: Tournament, changes: UpdateTournament): Tourna
   return { ...stored, ...otherChanges, participants: participantsAfter(stored, participantIds) };
 }
 
-/** Each PATCH's changes are kept, so /admin, fetched after Save, shows the Tournament as the real backend would. */
+/**
+ * Each PATCH's changes are kept, and so is each photo replaced or removed, so /admin and the edit form, fetched after
+ * Save, show the Tournament as the real backend would. A replaced photo stays "processing", as it does until resized.
+ */
 export function serveEditableTournament(original: Tournament) {
   let stored = original;
   const tournamentUrl = `${TOURNAMENTS_URL}/${original.id}`;
+  const photoUrl = `${tournamentUrl}/photo`;
   responderByUrl.set(routeWithMethod('GET', tournamentUrl), () => Response.json(stored));
   responderByUrl.set(routeWithMethod('GET', TOURNAMENTS_URL), () => Response.json({ items: [stored], nextCursor: null }));
   responderByUrl.set(routeWithMethod('PATCH', tournamentUrl), (init) => {
     stored = editedTournament(stored, JSON.parse(String(init?.body)));
 
     return Response.json(stored);
+  });
+  responderByUrl.set(routeWithMethod('POST', `${photoUrl}/uploads`), () => Response.json(uploadGrant(PHOTO_MEDIA_ID), { status: CREATED }));
+  acceptStoragePosts();
+  responderByUrl.set(routeWithMethod('POST', photoUrl), () => {
+    stored = { ...stored, photo: { status: 'processing' } };
+
+    return Response.json(stored);
+  });
+  responderByUrl.set(routeWithMethod('DELETE', photoUrl), () => {
+    stored = { ...stored, photo: null };
+
+    return new Response(null, { status: NO_CONTENT });
   });
 }
 

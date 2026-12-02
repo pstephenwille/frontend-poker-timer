@@ -1,10 +1,12 @@
-import type { MemberSummary, Tournament } from '@pstephenwille/poker-timer-contracts';
+import type { MemberSummary, Photo, Tournament } from '@pstephenwille/poker-timer-contracts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ADMIN_PATH } from '../app-paths';
+import { ACCEPTED_IMAGE_TYPES } from '../media/image-upload';
 import { changedFields, draftOf, draftProblems } from './tournament-draft';
 import { Problems, TournamentFields, type MemberChoice } from './tournament-fields';
 import { useTournamentDraft } from './use-tournament-draft';
+import { removeTournamentPhoto, uploadTournamentPhoto } from './photo-api';
 import { fetchTournament, TournamentNotFoundError, TournamentRefusedError, updateTournament } from './tournaments-api';
 import { useActiveMembers } from './use-active-members';
 
@@ -59,6 +61,30 @@ function saveFailureMessage(error: unknown): string {
   return SAVE_FAILED_MESSAGE;
 }
 
+function StoredPhoto({ photo }: { photo: Photo }) {
+  if (photo.status === 'processing') return <p>The photo is still processing.</p>;
+
+  return <img src={photo.url} alt="The Tournament's photo" />;
+}
+
+/** A photo chosen replaces the stored one, so choosing one after Remove photo needs no removal. */
+function PhotoField({ storedPhoto, onChoose, onRemove }: {
+  storedPhoto: Photo | null;
+  onChoose: (photo: File | null) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="edit-tournament-photo">
+      {storedPhoto ? <StoredPhoto photo={storedPhoto} /> : <p>No photo</p>}
+      <label>
+        {storedPhoto ? 'Replace photo' : 'Photo (optional)'}
+        <input type="file" accept={ACCEPTED_IMAGE_TYPES} onChange={(event) => onChoose(event.target.files?.[0] ?? null)} />
+      </label>
+      {storedPhoto && <button type="button" onClick={onRemove}>Remove photo</button>}
+    </div>
+  );
+}
+
 function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMembers }: {
   tournament: Tournament;
   members: MemberChoice[];
@@ -70,6 +96,7 @@ function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMem
   const editor = useTournamentDraft(originalDraft);
   const [problems, setProblems] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
 
   const returnToAdmin = () => navigate(ADMIN_PATH);
 
@@ -80,11 +107,15 @@ function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMem
     if (draftIssues.length > 0) return;
 
     const changes = changedFields(originalDraft, editor.draft);
-    if (Object.keys(changes).length === 0) return returnToAdmin();
+    const hasFieldChanges = Object.keys(changes).length > 0;
+    const { photo } = editor.draft;
+    if (!hasFieldChanges && !photo && !isPhotoRemoved) return returnToAdmin();
 
     setIsSaving(true);
     try {
-      await updateTournament(tournament.id, changes);
+      if (hasFieldChanges) await updateTournament(tournament.id, changes);
+      if (photo) await uploadTournamentPhoto(tournament.id, photo);
+      else if (isPhotoRemoved) await removeTournamentPhoto(tournament.id);
       returnToAdmin();
     } catch (error) {
       setProblems([saveFailureMessage(error)]);
@@ -100,7 +131,13 @@ function EditTournamentFields({ tournament, members, refreshFailed, onRefreshMem
         isLocked={isSaving}
         refreshFailed={refreshFailed}
         onRefreshMembers={onRefreshMembers}
-      />
+      >
+        <PhotoField
+          storedPhoto={isPhotoRemoved ? null : tournament.photo}
+          onChoose={(photo) => editor.updateDraft({ photo })}
+          onRemove={() => setIsPhotoRemoved(true)}
+        />
+      </TournamentFields>
       <Problems messages={problems} />
       <div className="edit-tournament-actions">
         <button type="submit" disabled={isSaving}>Save</button>

@@ -23,7 +23,7 @@
 - [ ] 3.5 Move to the contracts release from 3.2 and add the Admin badge and one-tap Make Admin and Remove Admin (Decision 66); verify app-level tests for granting and removing, and no Remove Admin on one's own row
 - [x] 3.6 Add the Tournaments section: newest first, each row's date, Winner, Winning Hand, Pot, Participant count and Edit, and Show more following the cursor, with no Delete (Decision 68); verify app-level tests for one page and for Show more
 - [x] 3.7 Add editing at `/admin/tournaments/:id`: the Record form filled in, Save sending only the changed fields and returning to `/admin`, Cancel, and deactivated Participants kept (Decision 69); verify app-level tests for changing one field, a deactivated Participant kept, and Cancel
-- [ ] 3.8 Let the edit form replace or remove the Tournament's photo (Decision 69); verify app-level tests for replacing and for removing it
+- [x] 3.8 Let the edit form replace or remove the Tournament's photo (Decision 69); verify app-level tests for replacing and for removing it
 - [ ] 3.9 **Human:** check the admin UI on `dev` with two Google accounts: make the second an Admin, remove it, deactivate and reactivate them, and edit a Tournament's Winning Hand and photo
 
 ## 4. Loose ends

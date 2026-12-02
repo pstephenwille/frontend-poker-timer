@@ -149,8 +149,15 @@ export function failMembers() {
   responderByUrl.set(MEMBERS_URL, serverError);
 }
 
+const memberChangeByAction: Record<MemberAction, Partial<MemberSummary>> = {
+  deactivate: { active: false },
+  reactivate: { active: true },
+  'grant-admin': { isAdmin: true },
+  'revoke-admin': { isAdmin: false },
+};
+
 function memberAfter(action: MemberAction, member: MemberSummary): MemberSummary {
-  return { ...member, active: action === 'reactivate' };
+  return { ...member, ...memberChangeByAction[action] };
 }
 
 export function acceptMemberAction(action: MemberAction, member: MemberSummary) {

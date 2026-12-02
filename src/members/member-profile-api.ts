@@ -1,6 +1,7 @@
 import { MemberProfile } from '@pstephenwille/poker-timer-contracts';
+import { MEMBERS_URL } from '../tournaments/members-api';
 
-const memberProfileUrl = (memberId: string) => `/api/members/${memberId}`;
+const memberProfileUrl = (memberId: string) => `${MEMBERS_URL}/${memberId}`;
 
 export async function fetchMemberProfile(memberId: string): Promise<MemberProfile> {
   const url = memberProfileUrl(memberId);

@@ -1,6 +1,6 @@
 import { Members } from '@pstephenwille/poker-timer-contracts';
 
-const MEMBERS_URL = '/api/members';
+export const MEMBERS_URL = '/api/members';
 
 export async function fetchMembers(): Promise<Members> {
   const response = await fetch(MEMBERS_URL);

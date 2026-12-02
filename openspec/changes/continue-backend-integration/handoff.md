@@ -15,7 +15,7 @@ Status as of 2026-12-01, after session 12, for picking up on another machine or 
   3. ~~Create the labels and issues~~ (done, session 12): labels `human` and `needs-spec` in both repos; parent issues #44 Deploy through CI, #45 Slice 4, #46 Admin UI, #47 Loose ends and #48 Later, all here; sub-issues #49–#74 here and #30–#35 in the backend, with native blocked-by links and "Blocked by #n" in each body. The `master` ruleset is `human` issue #51, blocked by #49.
   4. Start the factory (Decisions 71–80, "The factory loop" below) with `/loop`, beginning at #49, `deploy-through-ci` task 1.1, the PR check.
 - **`require-only-winner`** is being released to `prod` by hand by the owner (session 11). Once it's live, tick its task 4.1, archive it, and take task 1.2 here off hold.
-- **Before the factory, task 2.2** was next: Me in the account menu, not yet started: no branch is pushed. The menu is `src/members/account-menu.tsx`, its tests are in `src/members/sign-out.test.tsx` and `account.test.tsx`, and the requirements are in `specs/account-menu/spec.md`. Build it test-first.
+- **Tasks 2.2 and 2.3 are done:** Me in the account menu (PR #79) and the Member's profile on `/me` (PR #80). The factory picks up the rest of slice 4.
 - **On hold:** task 1.2 (backend task 14.3), until a second Google account is available or `require-only-winner` reaches `prod`. `prod` has one Member and no Tournaments.
 - **Also open:** `openspec/changes/require-only-winner`, at 4/5 tasks. It is built and checked on `dev`; task 4.1's `prod` deploy was skipped for now.
 

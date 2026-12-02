@@ -12,7 +12,7 @@ function HandWins({ handBreakdown }: { handBreakdown: MemberProfile['handBreakdo
   return (
     <>
       <h3 id={HAND_WINS_HEADING_ID}>Wins by Winning Hand</h3>
-      <ul className="me-hand-wins" aria-labelledby={HAND_WINS_HEADING_ID}>
+      <ul aria-labelledby={HAND_WINS_HEADING_ID}>
         {handBreakdown.map((handWins) => (
           <li key={handWins.hand}>{handName(handWins.hand)}: {formatWinCount(handWins.wins)}</li>
         ))}
@@ -62,7 +62,7 @@ function MemberProfileView({ me }: { me: Me }) {
           {me.username && <p>Username: {me.username}</p>}
         </div>
       </div>
-      <MemberStatsLoader memberId={me.id} />
+      <MemberStatsLoader key={me.id} memberId={me.id} />
     </>
   );
 }

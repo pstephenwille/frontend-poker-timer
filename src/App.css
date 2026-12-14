@@ -110,9 +110,14 @@ body {
 .header {
     width: var(--column-width);
     margin-top: 0.5rem;
-    display: flex;
-    align-items: center;
+    display: grid;
     gap: 1rem;
+
+    .account-area {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
 
     h1 {
         color: white;
@@ -594,6 +599,21 @@ button:hover {
     .leaderboard-member {
         text-align: left;
         white-space: nowrap;
+    }
+}
+
+/** The account area moves into the left margin at the same width the Honor cards do. */
+@media (min-width: 103rem) {
+    .header {
+        width: 100%;
+        padding-inline: var(--page-gutter);
+        grid-template-columns: 1fr minmax(0, var(--column-max-width)) 1fr;
+        align-items: center;
+
+        .account-area {
+            flex-direction: column;
+            align-items: flex-start;
+        }
     }
 }
 

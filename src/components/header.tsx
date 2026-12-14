@@ -31,7 +31,9 @@ export function Header({ isTimerShown }: { isTimerShown: boolean }) {
   return (
     <>
       <div className="header">
-        <AccountArea />
+        <div className="account-area">
+          <AccountArea />
+        </div>
         {isTimerShown && <TimerControls />}
       </div>
 

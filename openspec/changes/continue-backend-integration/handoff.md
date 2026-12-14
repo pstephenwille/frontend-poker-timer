@@ -36,10 +36,10 @@ Status as of 2026-12-01, after session 12, for picking up on another machine or 
 | Stage | URL | Frontend bucket | Distribution |
 | --- | --- | --- | --- |
 | `dev` | https://dev.poker.swille.site | `poker-timer-dev-frontendbucket-htazhobe` | `E1J1N6X6GCOF47` |
-| `prod` | https://d228ov3aayfbkh.cloudfront.net (moves to https://poker.swille.site at its next deploy) | `poker-timer-prod-frontendbucket-dtssrvvo` | `E278RNH4ORXCJQ` |
+| `prod` | https://poker.swille.site | `poker-timer-prod-frontendbucket-dtssrvvo` | `E278RNH4ORXCJQ` |
 | `stephen` (personal) | https://dtp80nyn4zjug.cloudfront.net | `poker-timer-stephen-frontendbucket-ubscxsen` | `E1D10KR82CPHON` |
 
-Each stage serves the frontend and `/api/*` from the same address. `dev` and `prod` use hosts under `poker.swille.site`, whose DNS records are added by hand at Namecheap (backend `README.md`, "Custom domain"); `dev` still also answers on https://d3qe36cyda6430.cloudfront.net, but sign-in returns to its custom host. Personal stages stay on their CloudFront host. The media bucket's CORS allows only the stage's own origin, so photo uploads can't be checked from `pnpm dev`.
+Each stage serves the frontend and `/api/*` from the same address. `dev` and `prod` use hosts under `poker.swille.site`, whose DNS records are added by hand at Namecheap (backend `README.md`, "Custom domain"); Each still also answers on its CloudFront host (`dev` https://d3qe36cyda6430.cloudfront.net, `prod` https://d228ov3aayfbkh.cloudfront.net), but sign-in returns to its custom host. Personal stages stay on their CloudFront host. The media bucket's CORS allows only the stage's own origin, so photo uploads can't be checked from `pnpm dev`.
 
 ## Deploying the frontend
 

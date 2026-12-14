@@ -29,17 +29,17 @@ Status as of 2026-12-01, after session 12, for picking up on another machine or 
 4. **AWS CLI v2,** with credentials for account `512808912517` exported before the editor or Claude Code starts. `aws sts get-caller-identity` should show user `swille`.
 5. **The `gh` CLI.** Without sudo, download the release tarball, check it against the release's checksums file, and copy `bin/gh` into `~/.local/bin`. `gh` prefers `GITHUB_TOKEN`, which only reads packages, so sign in with `env -u GITHUB_TOKEN gh auth login` and run every `gh` command as `env -u GITHUB_TOKEN gh …`.
 6. **The `openspec` CLI** (2.1.1 or later) for `openspec list` and `openspec validate <change> --strict`. The `openspec-*` skills are installed per machine.
-7. **`pnpm dev`** serves on port 3333 and proxies `/api` to `dev`, or to `API_ORIGIN` when it's set.
+7. **`pnpm dev`** serves on port 3333 and proxies `/api` to `dev` (`VITE_API_ORIGIN` in `.env.development`), or to the `VITE_API_ORIGIN` set in `.env.development.local` or the shell.
 
 ## Stages
 
 | Stage | URL | Frontend bucket | Distribution |
 | --- | --- | --- | --- |
-| `dev` | https://d3qe36cyda6430.cloudfront.net | `poker-timer-dev-frontendbucket-htazhobe` | `E1J1N6X6GCOF47` |
-| `prod` | https://d228ov3aayfbkh.cloudfront.net | `poker-timer-prod-frontendbucket-dtssrvvo` | `E278RNH4ORXCJQ` |
+| `dev` | https://dev.poker.swille.site | `poker-timer-dev-frontendbucket-htazhobe` | `E1J1N6X6GCOF47` |
+| `prod` | https://d228ov3aayfbkh.cloudfront.net (moves to https://poker.swille.site at its next deploy) | `poker-timer-prod-frontendbucket-dtssrvvo` | `E278RNH4ORXCJQ` |
 | `stephen` (personal) | https://dtp80nyn4zjug.cloudfront.net | `poker-timer-stephen-frontendbucket-ubscxsen` | `E1D10KR82CPHON` |
 
-Each stage serves the frontend and `/api/*` from the same address. The media bucket's CORS allows only the stage's own origin, so photo uploads can't be checked from `pnpm dev`.
+Each stage serves the frontend and `/api/*` from the same address. `dev` and `prod` use hosts under `poker.swille.site`, whose DNS records are added by hand at Namecheap (backend `README.md`, "Custom domain"); `dev` still also answers on https://d3qe36cyda6430.cloudfront.net, but sign-in returns to its custom host. Personal stages stay on their CloudFront host. The media bucket's CORS allows only the stage's own origin, so photo uploads can't be checked from `pnpm dev`.
 
 ## Deploying the frontend
 
@@ -52,7 +52,7 @@ After the `dev` deploy, and before approving `prod`, check that `/`, `/leaderboa
 Against an ordinary stage, sign-in can't complete from localhost: Google returns to the stage's own address, and the backend refuses a `POST` whose `Origin` is localhost. A personal stage deployed with `LOCAL_FRONTEND_ORIGIN` serves localhost instead (backend `README.md`, "Serve a local frontend dev server from a personal stage").
 
 1. **Deploy it** from the backend repo with `LOCAL_FRONTEND_ORIGIN=http://localhost:3333 pnpm sst deploy --stage stephen`. Its four SST secrets (`DatabaseUrl`, `GoogleClientId`, `GoogleClientSecret`, `SigninCookieKey`) are set. `pnpm sst secret list --stage stephen` lists them, but prints their values. It was last deployed on 2026-11-25 from `2ca0fea`.
-2. **Run the frontend against it** with `API_ORIGIN=https://dtp80nyn4zjug.cloudfront.net pnpm dev`, using the URL `sst deploy` prints if it differs.
+2. **Run the frontend against it** with `VITE_API_ORIGIN=https://dtp80nyn4zjug.cloudfront.net pnpm dev`, using the URL `sst deploy` prints if it differs.
 
 ## How the work is run
 

@@ -1,5 +1,5 @@
 import type { MemberSummary } from '@pstephenwille/poker-timer-contracts';
-import { me as ann, members, tournament } from '@pstephenwille/poker-timer-contracts/fixtures';
+import { me as ann, members, tournament as tournamentFixture } from '@pstephenwille/poker-timer-contracts/fixtures';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -14,6 +14,8 @@ const dee: MemberSummary = {
   active: true,
   isAdmin: false,
 };
+/** Noon UTC falls on Jun 13 from UTC−11 to UTC+11, so the date /admin shows doesn't depend on the machine's time zone. */
+const tournament = { ...tournamentFixture, playedOn: Date.UTC(2026, 5, 13, 12) };
 const EDIT_URL = `/admin/tournaments/${tournament.id}`;
 const TOURNAMENT_URL = `/api/tournaments/${tournament.id}`;
 
